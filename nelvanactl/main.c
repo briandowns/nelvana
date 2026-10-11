@@ -25,6 +25,7 @@
  * SUCH DAMAGE.
  */
 
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -32,9 +33,11 @@
 #include <string.h>
 
 #include <curl/curl.h>
+#include <jansson.h>
 #include <papago.h>
 #include <rattler.h>
 
+#include "fort.h"
 #include "../nelvana.h"
 
 #define STR1(x) #x
@@ -173,16 +176,17 @@ free_http_response(http_resp *resp)
 static uint8_t
 base_flag_config(rattler_cmd *cmd)
 {
-    server = rattler_flag_string(cmd, "server");
+    server = getenv("NELVANA_SERVER");
     if (server == NULL || strlen(server) == 0) {
-        server = getenv("NELVANA_SERVER");
-        if (server == NULL || strlen(server) == 0) {
-            fprintf(stderr, "error: server not specified\n");
-            return 1;
-        }
-        printf("server: %s\n", server);
+        fprintf(stderr, "error: NELVANA_SERVER env var not set\n");
+        return 1;
     }
-    token = rattler_flag_string(cmd, "token");
+
+    server = getenv("NELVANA_TOKEN");
+    if (server == NULL || strlen(server) == 0) {
+        fprintf(stderr, "error: NELVANA_TOKEN env var not set\n");
+        return 1;
+    }
 
     return 0;
 }
@@ -276,6 +280,7 @@ list_cmd(rattler_cmd *cmd, int argc, char **argv)
     if (strcmp(list_item, "user") == 0) {
         const char *username = rattler_flag_string(cmd, "user");
         const char *user_id = rattler_flag_string(cmd, "user-id");
+    } else if (strcmp(list_item, "users") == 0) {
 
         http_resp *res = api_request("http://192.168.122.81:8080" NELVANA_API_USERS, HTTP_GET, token, NULL);
         if (res == NULL) {
@@ -283,16 +288,53 @@ list_cmd(rattler_cmd *cmd, int argc, char **argv)
             return;
         }
 
-        if (res) {
-            if (res->body) {
-                printf("Response JSON: %s\n", res->body);
+        if (res != NULL) {
+            if (res->body != NULL) {
+                ft_table_t *table = ft_create_table();
+                ft_set_cell_prop(table, 0, FT_ANY_COLUMN, FT_CPROP_ROW_TYPE, FT_ROW_HEADER);
+                ft_write_ln(table, "ID", "Username", "Email", "First Name", "Last Name");
+
+                json_int_t id = 0;
+                const char *public_key = NULL;
+                const char *fingerprint = NULL;
+                const char *un = NULL;
+                const char *email = NULL;
+                const char *first_name = NULL;
+                const char *last_name = NULL;
+
+                json_error_t error;
+                json_t *json_body = json_loads(res->body, 0, &error);
+
+                size_t index = 1;
+                json_t *value;
+
+                json_array_foreach(json_body, index, value) {
+                    json_unpack(value, "{s:i, s:s, s:s, s:s, s:s}",
+                        "id", &id,
+                        "username", &un,
+                        "email", &email,
+                        "first_name", &first_name,
+                        "last_name", &last_name);
+
+                    char idstr[24];
+                    snprintf(idstr, sizeof(idstr), "%" PRId64, (int64_t)id);
+
+                    ft_write_ln(table, idstr, un, email, first_name, last_name);
+                }
+
+                const char *out = ft_to_string(table);
+                if (out != NULL) {
+                    printf("%s\n", out);
+                }
+
+                json_decref(json_body);
+                ft_destroy_table(table);
             }
             free_http_response(res);
         }
 
         return;
-    } else if (strcmp(list_item, "users") == 0) {
-        return;
+    } else if (strcmp(list_item, "key") == 0) {
     } else if (strcmp(list_item, "keys") == 0) {
         return;
     } else {
@@ -304,15 +346,12 @@ list_cmd(rattler_cmd *cmd, int argc, char **argv)
 int
 main(int argc, char **argv)
 {
+    curl_global_init(CURL_GLOBAL_DEFAULT);
+
     rattler_cmd *root = rattler_new_command(
         "nelvanactl [command]", "Nelvana Client CLI", "");
     rattler_set_version(root, STR(nelvanactl_version));
     rattler_persistent_bool(root, "verbose", 'v', false, "verbose output");
-    rattler_persistent_string(root, "server", 's', "",
-        "IP Address and Port (colon seperated)");
-    rattler_persistent_string(root, "token", 't', "", "API token");
-
-    curl_global_init(CURL_GLOBAL_DEFAULT);
 
     rattler_cmd *add = rattler_new_command(
         "add [flags] [user]", "Add a resource",

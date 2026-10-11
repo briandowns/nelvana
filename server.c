@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include <jansson.h>
+#include <logger.h>
 #include <papago.h>
 
 #include "db.h"
@@ -155,6 +156,18 @@ new_user_handler(papago_request_t *req, papago_response_t *res, void *user_data)
     };
     uint8_t ret = db_user_add(&nu);
     if (ret != 0) {
+        s_log(S_LOG_ERROR, "msg", "failed to add user to database");
+
+        papago_res_set_status(res, PAPAGO_STATUS_INTERNAL_ERROR);
+        papago_res_json(res, "{\"error\":\"internal server error\"}");
+        json_decref(json_body);
+        return;
+    }
+
+    ret = db_key_add(username, public_key, fingerprint);
+    if (ret != 0) {
+        s_log(S_LOG_ERROR, "msg", "failed to add SSH key to database");
+
         papago_res_set_status(res, PAPAGO_STATUS_INTERNAL_ERROR);
         papago_res_json(res, "{\"error\":\"internal server error\"}");
         json_decref(json_body);
@@ -234,9 +247,9 @@ main(void)
     signal(SIGINT, signal_handler);
     signal(SIGTERM, signal_handler);
 
-//   s_log_init(stdout);
+    s_log_init(stdout);
 
-//   s_log(S_LOG_INFO, "msg", "starting nelvana server");
+    s_log(S_LOG_INFO, "msg", "starting nelvana server");
 
     db_init(DB_PATH);
 
