@@ -63,6 +63,7 @@ static const char *SCHEMA_SQL =
     "    name TEXT NOT NULL,"
     "    container_id TEXT,"
     "    image TEXT NOT NULL,"
+    "    exec_path TEXT NOT NULL,"
     "    persistent INTEGER NOT NULL DEFAULT 0,"
     "    last_started_at INTEGER,"
     "    last_stopped_at INTEGER,"
@@ -383,11 +384,7 @@ db_key_add(const char *username, const char *public_key,
         }
     }
 
-#ifdef __FreedBSD__
-    if (strlcmp(fingerprint, "SHA256:", 7) != 0 ||
-#else
     if (strncmp(fingerprint, "SHA256:", 7) != 0 ||
-#endif
         strlen(fingerprint) >= sizeof(((ssh_key_t *)0)->fingerprint)) {
         fprintf(stderr, "error: db_key_add: invalid fingerprint\n");
         return 1;
@@ -534,7 +531,7 @@ container_t*
 db_container_get_by_user_id(const uint64_t id)
 {
     const char *sql =
-        "SELECT id, user_id, name, container_id, image, persistent, "
+        "SELECT id, user_id, name, container_id, image, exec_path, persistent, "
         "last_started_at, last_stopped_at "
         "FROM containers WHERE user_id = ? LIMIT 1;";
 
@@ -559,11 +556,12 @@ db_container_get_by_user_id(const uint64_t id)
     c->id = (uint64_t)sqlite3_column_int64(stmt, 0);
     c->user_id = (uint64_t)sqlite3_column_int64(stmt, 1);
     col_copy(c->name, sizeof(c->name), stmt, 2);
-    col_copy(c->container_id, sizeof(c->container_id), stmt, 3);
-    col_copy(c->image, sizeof(c->image), stmt, 4);
-    c->persistent = sqlite3_column_int(stmt, 5) != 0;
-    c->last_started_at = (time_t)sqlite3_column_int64(stmt, 6);
-    c->last_stopped_at = (time_t)sqlite3_column_int64(stmt, 7);
+    col_copy(c->exec_path, sizeof(c->exec_path), stmt, 3);
+    col_copy(c->container_id, sizeof(c->container_id), stmt, 4);
+    col_copy(c->image, sizeof(c->image), stmt, 5);
+    c->persistent = sqlite3_column_int(stmt, 6) != 0;
+    c->last_started_at = (time_t)sqlite3_column_int64(stmt, 7);
+    c->last_stopped_at = (time_t)sqlite3_column_int64(stmt, 8);
 
     sqlite3_finalize(stmt);
 

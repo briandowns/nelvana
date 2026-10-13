@@ -25,6 +25,8 @@
  * SUCH DAMAGE.
  */
 
+#include <ctype.h>
+#include <errno.h>
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -191,6 +193,63 @@ base_flag_config(rattler_cmd *cmd)
     return 0;
 }
 
+static char*
+read_key_file(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (f == NULL) {
+        fprintf(stderr, "error: %s: %s\n", path, strerror(errno));
+        return NULL;
+    }
+
+    char *buf = malloc(8193);
+    if (buf == NULL) {
+        fclose(f);
+        return NULL;
+    }
+
+    size_t n = fread(buf, 1, 8192, f);
+    int failed = ferror(f);
+    int toolong = (n == 8192 && fgetc(f) != EOF);
+    fclose(f);
+
+    if (failed || toolong) {
+        fprintf(stderr, "error: could not read key (too large?)\n");
+        free(buf);
+        return NULL;
+    }
+
+    while (n > 0 && isspace((unsigned char)buf[n - 1])) {
+        n--;
+    }
+    buf[n] = '\0';
+
+    if (n == 0) {
+        fprintf(stderr, "error: key file is empty\n");
+        free(buf);
+        return NULL;
+    }
+
+    return buf;
+}
+
+static uint8_t
+post_json(const char *url, const char *body)
+{
+    http_resp *res = api_request(url, HTTP_POST, token, body);
+    if (res == NULL) {
+        fprintf(stderr, "error: request failed\n");
+        return 1;
+    }
+
+    if (res->body != NULL) {
+        printf("%s\n", res->body);
+    }
+    free_http_response(res);
+
+    return 0;
+}
+
 static void
 user_add_cmd(rattler_cmd *cmd, int argc, char **argv)
 {
@@ -212,8 +271,17 @@ user_add_cmd(rattler_cmd *cmd, int argc, char **argv)
         return;
     }
 
+    char *key = read_key_file(key_path);
+    if (key == NULL) {
+        return;
+    }
+
     if (strcmp(add_item, "user") == 0) {
-        http_resp *res = api_request("http://192.168.122.81:8080" NELVANA_API_USER, HTTP_POST, token, NULL);
+        const char *email = rattler_flag_string(cmd, "email");
+        const char *first_name = rattler_flag_string(cmd, "first-name");
+        const char *last_name = rattler_flag_string(cmd, "last-name");
+
+        http_resp *res = api_request("http://192.168.122.81:8080" API_USER, HTTP_POST, token, NULL);
         if (res == NULL) {
             fprintf(stderr, "error: failed to retrieve user\n");
             return;
@@ -221,7 +289,7 @@ user_add_cmd(rattler_cmd *cmd, int argc, char **argv)
 
         if (res != NULL) {
             if (res->body) {
-                printf("Response JSON: %s\n", res->body);
+                post_json("http://192.168.122.81:8080" API_USER, res->body);
             }
             free_http_response(res);
         }
@@ -282,7 +350,7 @@ list_cmd(rattler_cmd *cmd, int argc, char **argv)
         const char *user_id = rattler_flag_string(cmd, "user-id");
     } else if (strcmp(list_item, "users") == 0) {
 
-        http_resp *res = api_request("http://192.168.122.81:8080" NELVANA_API_USERS, HTTP_GET, token, NULL);
+        http_resp *res = api_request("http://192.168.122.81:8080" API_USERS, HTTP_GET, token, NULL);
         if (res == NULL) {
             fprintf(stderr, "error: failed to retrieve user\n");
             return;

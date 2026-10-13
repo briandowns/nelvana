@@ -6,22 +6,10 @@
 
 .vscode/*
 
-nelvana
-nelvana-keys
-nelvana-exec
 
-nelvana.core
-nelvana-keys.core
-nelvana-exec.core
-nelvanactl.core
-
-
-bin/nelvana
-bin/nelvana-keys
-bin/nelvana-exec
 bin/nelvanactl
-bin/
-
-test/test
-.vscode
+bin/nelvana-exec
+bin/nelvana-keys
+bin/nelvana-server
+bin
 

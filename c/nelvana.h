@@ -25,54 +25,13 @@
  * SUCH DAMAGE.
  */
 
-#include <errno.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
+#ifndef __NELVANA_H
+#define __NELVANA_H
 
-#include "db.h"
+#define API_BASE "/api/v1"
+#define API_USER API_BASE "/user"
+#define API_USERS API_BASE "/users"
 
-#define STR1(x) #x
-#define STR(x) STR1(x)
+#define DEFAULT_KEY_SIZE 16384 // RSA max
 
-int
-main(int argc, char **argv)
-{
-    if (argc != 2) {
-        fprintf(stderr, "error: user id required\n");
-        return 1;
-    }
-
-    char *end = NULL;
-    errno = 0;
-    unsigned long long id = strtoull(argv[1], &end, 10);
-    if (errno != 0 || end == argv[1] || *end != '\0') {
-        fprintf(stderr, "error: invalid user id\n");
-        return 1;
-    }
-
-    if (db_init(DB_PATH) != 0) {
-        fprintf(stderr, "error: database unavailable\n");
-        return 1;
-    }
-
-    container_t *container = db_container_get_by_user_id((uint64_t)id);
-    db_close();
-    if (container == NULL) {
-        fprintf(stderr, "error: retrieving container\n");
-        return 1;
-    }
-
-    char *args[] = {
-        "/usr/local/bin/sudo", "/usr/local/bin/podman", "run",
-        "--rm", "--interactive", "--tty",
-        //"--name", container->name,
-        container->image, "/bin/sh", NULL
-    };
- 
-    execv(args[0], args);
-    fprintf(stderr, "error: exec: %s\n", strerror(errno));
-
-    return 1;
-}
+#endif /** end __NELVANA_H */

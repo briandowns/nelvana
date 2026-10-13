@@ -1,0 +1,127 @@
+// Package controllers provides the main controller for the application, responsible for handling HTTP requests and managing the application's state.
+package controllers
+
+import (
+	"encoding/json"
+	"net/http"
+	"sync"
+
+	"github.com/briandowns/nelvana/config"
+	"github.com/briandowns/nelvana/database"
+	"github.com/gorilla/mux"
+	"go.uber.org/zap"
+)
+
+const (
+	frontendPath = "/"
+	healthPath   = "/healthz"
+
+	basePath  = "/api/v1"
+	adminPath = basePath + "/admin"
+
+	userPath  = basePath + "/user"
+	usersPath = basePath + "/users"
+
+	keyPath  = basePath + "/key"
+	keysPath = basePath + "/keys"
+
+	rolePath  = adminPath + "/role"
+	rolesPath = adminPath + "/roles"
+)
+
+// Controller is the main controller for the application, responsible for handling HTTP requests and managing the application's state.
+type Controller struct {
+	mu     *sync.Mutex
+	log    *zap.Logger
+	conf   *config.Config
+	db     *database.DB
+	semver string
+	gitSHA string
+}
+
+// Opts contains the options required to create a new Controller instance.
+type Opts struct {
+	Logger *zap.Logger
+	DB     *database.DB
+	Conf   *config.Config
+	Semver string
+	GitSHA string
+}
+
+// New creates a new Controller instance and sets up the HTTP router with all the necessary endpoints.
+func New(opts *Opts) (*mux.Router, error) {
+	c := &Controller{
+		mu:     &sync.Mutex{},
+		log:    opts.Logger,
+		conf:   opts.Conf,
+		db:     opts.DB,
+		semver: opts.Semver,
+		gitSHA: opts.GitSHA,
+	}
+
+	return c.addHandlers()
+}
+
+// addHandlers builds all endpoints to be passed into the router.
+func (c *Controller) addHandlers() (*mux.Router, error) {
+	router := mux.NewRouter()
+
+	tokenAuth := TokenAuth{
+		conf: c.conf,
+		db:   c.db,
+	}
+	cmAuth := ChainMiddleware(tokenAuth.Authenticate, WithLogging(c.log))
+
+	admin := RBAC{
+		conf:  c.conf,
+		db:    c.db,
+		roles: adminRoles,
+	}
+	adminAuth := ChainMiddleware(cmAuth, admin.Authorize)
+
+	router.HandleFunc(healthPath, c.healthCheckHandler()).Methods(http.MethodGet)
+
+	router.NotFoundHandler = http.NotFoundHandler()
+
+	// user handlers
+	router.HandleFunc(userPath+"/{username}", cmAuth(c.userHandlerGet())).Methods(http.MethodGet)
+	router.HandleFunc(userPath+"/{username}", cmAuth(c.userHandlerDelete())).Methods(http.MethodDelete)
+	router.HandleFunc(userPath+"/{username}", cmAuth(c.userHandlerPatch())).Methods(http.MethodPatch)
+	router.HandleFunc(userPath, cmAuth(c.userHandlerPost())).Methods(http.MethodPost)
+
+	// users handlers
+	router.HandleFunc(usersPath, cmAuth(c.usersHandler())).Methods(http.MethodGet)
+
+	// key handlers
+	router.HandleFunc(keysPath+"/{username}", cmAuth(c.userHandlerGet())).Methods(http.MethodGet)
+	router.HandleFunc(keyPath+"/{username}", cmAuth(c.userHandlerDelete())).Methods(http.MethodDelete)
+	router.HandleFunc(keyPath+"/{username}", cmAuth(c.userHandlerPatch())).Methods(http.MethodPatch)
+	router.HandleFunc(keyPath, cmAuth(c.userHandlerPost())).Methods(http.MethodPost)
+
+	// role handlers
+	router.HandleFunc(rolePath+"/{name}", cmAuth(c.roleHandlerGet())).Methods(http.MethodGet)
+	router.HandleFunc(rolePath+"/{name}", adminAuth(c.roleHandlerDelete())).Methods(http.MethodDelete)
+	router.HandleFunc(rolePath+"/{name}", adminAuth(c.roleHandlerPatch())).Methods(http.MethodPatch)
+	router.HandleFunc(rolePath, adminAuth(c.roleHandlerPost())).Methods(http.MethodPost)
+
+	// roles handlers
+	router.HandleFunc(rolesPath, cmAuth(c.rolesHandler())).Methods(http.MethodGet)
+
+	return router, nil
+}
+
+// healthCheckHandler handles all healthcheck requests.
+func (c *Controller) healthCheckHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		versions := map[string]string{
+			"version": c.semver,
+			"git_sha": c.gitSHA,
+		}
+
+		if err := json.NewEncoder(w).Encode(&versions); err != nil {
+			c.log.Error(err.Error())
+			http.Error(w, "", http.StatusInternalServerError)
+			return
+		}
+	}
+}

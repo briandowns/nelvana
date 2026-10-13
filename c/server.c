@@ -275,9 +275,9 @@ main(void)
 
     // papago_route(server, PAPAGO_GET, "/", landing_handler, server);
     // papago_route(server, PAPAGO_GET, "/static", papago_serve_static_handler, server);
-    papago_route(server, PAPAGO_GET, NELVANA_API_USER "/:id", user_handler, NULL);
-    papago_route(server, PAPAGO_GET, NELVANA_API_USERS, users_handler, NULL);
-    papago_route(server, PAPAGO_POST, NELVANA_API_USER, new_user_handler, NULL);
+    papago_route(server, PAPAGO_GET, API_USER "/:id", user_handler, NULL);
+    papago_route(server, PAPAGO_GET, API_USERS, users_handler, NULL);
+    papago_route(server, PAPAGO_POST, API_USER, new_user_handler, NULL);
 
     papago_config_t config = papago_default_config();
     config.static_dir = "./public/static";

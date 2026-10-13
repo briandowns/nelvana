@@ -25,11 +25,86 @@
  * SUCH DAMAGE.
  */
 
-#ifndef __NELVANA_H
-#define __NELVANA_H
+#ifndef __DB_H
+#define __DB_H
 
-#define NELVANA_API_BASE "/api/v1"
-#define NELVANA_API_USER NELVANA_API_BASE "/user"
-#define NELVANA_API_USERS NELVANA_API_BASE "/users"
+#include "nelvana.h"
+#include <stdbool.h>
+#include <stdint.h>
+#include <time.h>
 
-#endif /** end __NELVANA_H */
+#define DB_PATH "/usr/local/var/db/nelvana.db"
+
+typedef struct {
+    uint64_t id;
+    char *username;
+    char *email;
+    char *first_name;
+    char *last_name;
+    char *password;
+} user_t;
+
+typedef struct {
+    uint64_t id;
+    uint64_t user_id;
+    char public_key[DEFAULT_KEY_SIZE];
+    char fingerprint[65];
+} ssh_key_t;
+
+typedef struct {
+    uint64_t id;
+    uint64_t user_id;
+    char name[256];
+    char exec_path[256];
+    char container_id[64];
+    char image[256];
+    bool persistent;
+    time_t last_started_at;
+    time_t last_stopped_at;
+} container_t;
+
+uint8_t
+db_init(const char *path);
+
+void
+db_close(void);
+
+uint8_t
+db_user_add(user_t *user);
+
+void
+db_users_free(user_t *users, size_t count);
+
+user_t*
+db_users_all(size_t *count);
+
+user_t*
+db_user_get_by_id(const uint64_t id);
+
+uint8_t
+db_user_list(void);
+
+uint8_t
+db_user_delete(const uint64_t id);
+
+void
+db_user_free(user_t *user);
+
+uint8_t
+db_key_add(const char *username, const char *public_key,
+           const char *fingerprint);
+
+ssh_key_t*
+db_key_get_by_username(const char *username);
+
+ssh_key_t*
+db_key_get_by_fingerprint(const char *fingerprint);
+
+uint8_t
+db_key_del(const char *fingerprint);
+
+container_t*
+db_container_get_by_user_id(const uint64_t id);
+
+#endif /** end __DB_H */
+

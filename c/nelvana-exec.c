@@ -25,84 +25,55 @@
  * SUCH DAMAGE.
  */
 
-#ifndef __DB_H
-#define __DB_H
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
-#include <stdbool.h>
-#include <stdint.h>
-#include <time.h>
+#include "db.h"
 
-#define DB_PATH "/usr/local/var/db/nelvana.db"
+int
+main(int argc, char **argv)
+{
+    if (argc != 2) {
+        fprintf(stderr, "error: user id required\n");
+        return 1;
+    }
 
-typedef struct {
-    uint64_t id;
-    char *username;
-    char *email;
-    char *first_name;
-    char *last_name;
-    char *password;
-} user_t;
+    char *end = NULL;
+    errno = 0;
+    unsigned long long id = strtoull(argv[1], &end, 10);
+    if (errno != 0 || end == argv[1] || *end != '\0') {
+        fprintf(stderr, "error: invalid user id\n");
+        return 1;
+    }
 
-typedef struct {
-    uint64_t id;
-    uint64_t user_id;
-    char public_key[8193];
-    char fingerprint[65];
-} ssh_key_t;
+    if (db_init(DB_PATH) != 0) {
+        fprintf(stderr, "error: database unavailable\n");
+        return 1;
+    }
 
-typedef struct {
-    uint64_t id;
-    uint64_t user_id;
-    char name[256];
-    char container_id[64];
-    char image[256];
-    bool persistent;
-    time_t last_started_at;
-    time_t last_stopped_at;
-} container_t;
+    container_t *container = db_container_get_by_user_id((uint64_t)id);
+    db_close();
+    if (container == NULL) {
+        fprintf(stderr, "error: retrieving container\n");
+        return 1;
+    }
 
-uint8_t
-db_init(const char *path);
+    char *args[] = {
+        "/usr/local/bin/sudo",
+        "/usr/local/bin/podman",
+        "run",
+        "--rm",
+        "--interactive", "--tty",
+        //"--name", container->name,
+        container->image,
+        container->exec_path, NULL
+    };
+ 
+    execv(args[0], args);
+    fprintf(stderr, "error: exec: %s\n", strerror(errno));
 
-void
-db_close(void);
-
-uint8_t
-db_user_add(user_t *user);
-
-void
-db_users_free(user_t *users, size_t count);
-
-user_t*
-db_users_all(size_t *count);
-
-user_t*
-db_user_get_by_id(const uint64_t id);
-
-uint8_t
-db_user_list(void);
-
-uint8_t
-db_user_delete(const uint64_t id);
-
-void
-db_user_free(user_t *user);
-
-uint8_t
-db_key_add(const char *username, const char *public_key,
-           const char *fingerprint);
-
-ssh_key_t*
-db_key_get_by_username(const char *username);
-
-ssh_key_t*
-db_key_get_by_fingerprint(const char *fingerprint);
-
-uint8_t
-db_key_del(const char *fingerprint);
-
-container_t*
-db_container_get_by_user_id(const uint64_t id);
-
-#endif /** end __DB_H */
-
+    return 1;
+}
