@@ -13,3 +13,5 @@ bin/nelvana-keys
 bin/nelvana-server
 bin
 
+nelvana.db
+

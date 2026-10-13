@@ -10,7 +10,7 @@ import (
 	"os/signal"
 	"slices"
 
-	"github.com/briandowns/nelvana/cmd/server/controllers"
+	"github.com/briandowns/nelvana/cmd/nelvana-server/controllers"
 	"github.com/briandowns/nelvana/config"
 	"github.com/briandowns/nelvana/database"
 	"go.uber.org/zap"

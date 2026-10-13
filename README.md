@@ -4,6 +4,14 @@ Nelvana is a system to allow for configured users to SSH into a server and be pl
 
 ## Build
 
+To build all binaries in the project, run the following command:
+
+```sh
+make
+```
+
+To build individual binaries, `cd` to their respective directories and run the following commands:
+
 ```sh
 make nelvana-keys
 make nelvana-exec
