@@ -1,37 +1,37 @@
 -- Helpful queryies for development
 PRAGMA foreign_keys = ON;
 
-CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY,
-    username TEXT NOT NULL UNIQUE,
-    email TEXT,
-    first_name TEXT,
-    last_name TEXT,
-    password TEXT
-);
-
-CREATE TABLE IF NOT EXISTS ssh_keys (
-    id INTEGER PRIMARY KEY,
-    user_id INTEGER NOT NULL,
-    public_key TEXT NOT NULL UNIQUE,
-    fingerprint TEXT NOT NULL UNIQUE,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-        ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS containers (
-    id INTEGER PRIMARY KEY,
-    user_id INTEGER NOT NULL,
-    name TEXT NOT NULL,
-    container_id TEXT,
-    image TEXT NOT NULL,
-    exec_path TEXT NOT NULL,
-    persistent INTEGER NOT NULL DEFAULT 0,
-    last_started_at INTEGER,
-    last_stopped_at INTEGER,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-        ON DELETE CASCADE
-);
+-- CREATE TABLE IF NOT EXISTS users (
+--     id INTEGER PRIMARY KEY,
+--     username TEXT NOT NULL UNIQUE,
+--     email TEXT,
+--     first_name TEXT,
+--     last_name TEXT,
+--     password TEXT
+-- );
+--
+-- CREATE TABLE IF NOT EXISTS ssh_keys (
+--     id INTEGER PRIMARY KEY,
+--     user_id INTEGER NOT NULL,
+--     public_key TEXT NOT NULL UNIQUE,
+--     fingerprint TEXT NOT NULL UNIQUE,
+--     FOREIGN KEY (user_id) REFERENCES users(id)
+--         ON DELETE CASCADE
+-- );
+--
+-- CREATE TABLE IF NOT EXISTS containers (
+--     id INTEGER PRIMARY KEY,
+--     user_id INTEGER NOT NULL,
+--     name TEXT NOT NULL,
+--     container_id TEXT,
+--     image TEXT NOT NULL,
+--     exec_path TEXT NOT NULL,
+--     persistent INTEGER NOT NULL DEFAULT 0,
+--     last_started_at INTEGER,
+--     last_stopped_at INTEGER,
+--     FOREIGN KEY (user_id) REFERENCES users(id)
+--         ON DELETE CASCADE
+-- );
 
 -- New Users
 INSERT INTO users (username, email, first_name, last_name, password)
@@ -42,10 +42,10 @@ VALUES ('jchohen', 'calmcacti@gmail.com', 'Jessica', 'Cohen', 'asdf1234');
 
 
 -- New Containers
-INSERT INTO containers (user_id, name, image, exec_path, persistent)
+INSERT INTO containers (ssh_key_id, name, image, exec_path, persistent)
 VALUES (1, 'bdowns-base-1', 'ghcr.io/freebsd/freebsd-runtime:15.1', '/bin/sh', 0);
 
-INSERT INTO containers (user_id, name, image, exec_path, persistent)
+INSERT INTO containers (ssh_key_id, name, image, exec_path, persistent)
 VALUES (2, 'jchohen-base-1', 'ghcr.io/freebsd/freebsd-runtime:14.3', '/bin/sh', 0);
 
 -- New Keys

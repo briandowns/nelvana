@@ -1,6 +1,4 @@
-/*
-Copyright © 2026 NAME HERE <EMAIL ADDRESS>
-*/
+// Package cmd implements the command line interface for nelvanactl.
 package cmd
 
 import (

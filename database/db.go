@@ -48,7 +48,7 @@ func New(config *config.Config) (*DB, error) {
 			PreferSimpleProtocol: true,
 		}), &gorm.Config{})
 	case "sqlite":
-		db, err = gorm.Open(sqlite.Open("nelvana.db"), &gorm.Config{})
+		db, err = gorm.Open(sqlite.Open(config.Database.Path), &gorm.Config{})
 	default:
 		return nil, errors.New("unsupported database type")
 	}
@@ -75,6 +75,7 @@ func (d *DB) migrate() error {
 		&User{},
 		&SSHKey{},
 		&Container{},
+		&Role{},
 	); err != nil {
 		return err
 	}
@@ -167,6 +168,16 @@ func (d *DB) UserByUsername(username string) (*User, error) {
 	return &user, nil
 }
 
+// UserRole returns a user by their role ID from the database.
+func (d *DB) UserRole(roleID uint) (*User, error) {
+	var user User
+	if err := d.db.Preload(clause.Associations).Find(&user, "role_id = ?", roleID).Error; err != nil {
+		return nil, err
+	}
+
+	return &user, nil
+}
+
 // UserByToken returns a user by their token from the database, preloading their associated roles and SSH keys.
 func (d *DB) UserByToken(token string) (*User, error) {
 	var user User
@@ -205,7 +216,7 @@ func (d *DB) SSHKeys() ([]SSHKey, error) {
 }
 
 // SSHKeyByID returns an SSH key by its ID from the database.
-func (d *DB) SSHKeyByID(id int) (*SSHKey, error) {
+func (d *DB) SSHKeyByID(id uint) (*SSHKey, error) {
 	var sshKey SSHKey
 	if err := d.db.Table("ssh_keys").Find(&sshKey, id).Error; err != nil {
 		return nil, err
@@ -247,7 +258,7 @@ func (d *DB) SSHKeyUpdate(sshKey *SSHKey) error {
 }
 
 // SSHKeyDelete deletes an SSH key from the database by its ID.
-func (d *DB) SSHKeyDelete(id int) error {
+func (d *DB) SSHKeyDelete(id uint) error {
 	return d.db.Table("ssh_keys").Delete(&SSHKey{}, id).Error
 }
 
@@ -285,6 +296,14 @@ func (d *DB) ContainerByUserID(userID uint) (*Container, error) {
 	}
 
 	return &container, nil
+}
+
+func (d *DB) ContainerBySSHKeyID(keyID uint) (*Container, error) {
+	var c Container
+	if err := d.db.Where("ssh_key_id = ?", keyID).First(&c).Error; err != nil {
+		return nil, err
+	}
+	return &c, nil
 }
 
 // ContainerUpdate

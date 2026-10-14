@@ -62,7 +62,7 @@ func (c *Controller) userHandlerPost() http.HandlerFunc {
 
 		newUser := database.User{
 			Username: uar.Username,
-			RoleID:   int(role.ID),
+			RoleID:   uint(role.ID),
 			Token:    uar.Token,
 		}
 

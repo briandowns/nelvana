@@ -40,6 +40,8 @@ Match User container
     KbdInteractiveAuthentication no
 ```
 
+user -> key -> container
+
 ## Contributing
 
 Please feel free to open a PR!

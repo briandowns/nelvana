@@ -1,0 +1,11 @@
+{
+    "log_level": "info",
+    "http": {
+        "port": "8080",
+        "host": "localhost"
+    },
+    "database": {
+        "type": "sqlite",
+        "path": "/usr/local/var/db/nelvana.db"
+    }
+}

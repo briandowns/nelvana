@@ -1,4 +1,11 @@
-GO      ?= go
+GO ?= go
+
+OS := $(shell uname -s)
+
+MAKE = make
+ifeq ($(OS), FreeBSD)
+    MAKE = gmake
+endif
 
 BINDIR  = bin
 BINARIES = nelvana-keys nelvana-exec nelvana-server nelvanactl

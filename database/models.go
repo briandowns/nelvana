@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
+// User represents a user in the system with associated fields and relationships.
 type User struct {
 	gorm.Model
 	Username     string `json:"username" gorm:"column:username"`
@@ -15,33 +16,40 @@ type User struct {
 	LastName     string `json:"last_name" gorm:"column:last_name"`
 	Token        string `json:"-" gorm:"column:token"`
 	PasswordHash string `json:"password_hash" gorm:"column:password"`
-	RoleID       int    `json:"role_id"`
-	Role         Role   `json:"role" gorm:"constraint:OnUpdate:CASCADE,OnDelete:SET NULL;"`
+	RoleID       uint   `json:"-" gorm:"column:role_id;uniqueIndex"`
+	Role         Role   `json:"role" gorm:"foreignKey:RoleID;constraint:OnDelete:CASCADE"`
 }
 
+// Role represents a user role in the system with a name and description.
 type Role struct {
 	gorm.Model
 	Name        string `json:"name" gorm:"index:name_idx,unique;not null"`
 	Description string `json:"description" gorm:"not null"`
 }
 
+// SSHKey represents an SSH key associated with a user.
 type SSHKey struct {
+	gorm.Model
 	PublicKey   string `json:"public_key" gorm:"column:public_key"`
 	Fingerprint string `json:"fingerprint" gorm:"column:fingerprint"`
-	UserID      uint   `json:"user_id" gorm:"column:user_id;constraint:OnUpdate:CASCADE,OnDelete:SET NULL;"`
+	UserID      uint   `json:"user_id" gorm:"column:user_id;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 }
 
+// Container represents a container associated with a user.
 type Container struct {
+	gorm.Model
 	Name          string    `json:"name" gorm:"column:name"`
 	ExecPath      string    `json:"exec_path" gorm:"column:exec_path"`
 	ContainerID   string    `json:"container_id" gorm:"column:container_id"`
 	Image         string    `json:"image" gorm:"column:image"`
+	Persistent    bool      `json:"persistent" gorm:"column:persistent"`
 	LastStartedAt time.Time `json:"last_started_at" gorm:"column:last_started_at"`
 	LastStoppedAt time.Time `json:"last_stopped_at" gorm:"column:last_stopped_at"`
-	UserID        uint      `json:"user_id" gorm:"column:user_id;constraint:OnUpdate:CASCADE,OnDelete:SET NULL;"`
-	Persistent    bool      `json:"persistent" gorm:"column:persistent"`
+	SSHKeyID      uint      `json:"-" gorm:"column:ssh_key_id;uniqueIndex"`
+	SSHKey        *SSHKey   `json:"-" gorm:"foreignKey:SSHKeyID;constraint:OnDelete:CASCADE"`
 }
 
+// SetAPIKey generates a SHA-256 hash of the user's token.
 func (u *User) SetAPIKey() [32]byte {
 	return sha256.Sum256([]byte(u.Token))
 }

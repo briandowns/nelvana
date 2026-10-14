@@ -4,10 +4,10 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
 	"os/signal"
 	"slices"
 	"strconv"
+	"syscall"
 
 	"github.com/briandowns/nelvana/config"
 	"github.com/briandowns/nelvana/database"
@@ -44,7 +44,7 @@ func main() {
 		if slices.Contains(os.Args, "-h") {
 			w = os.Stdout
 		}
-		fmt.Fprintf(w, usage, version, gitSHA, name)
+		_, _ = fmt.Fprintf(w, usage, version, gitSHA, name)
 	}
 	var vers bool
 	flag.BoolVar(&vers, "v", false, "")
@@ -53,11 +53,6 @@ func main() {
 	if vers {
 		fmt.Printf("version: %s - %s\n", version, gitSHA)
 		return
-	}
-
-	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "error: user id required")
-		os.Exit(1)
 	}
 
 	config, err := config.Load()
@@ -78,22 +73,22 @@ func main() {
 		os.Exit(1)
 	}
 
-	container, err := db.ContainerByUserID(uint(id))
+	container, err := db.ContainerBySSHKeyID(uint(id))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: failed to get container for user id %d: %v\n", id, err)
 		os.Exit(1)
 	}
 
-	args := []string{
+	argv := []string{
 		"/usr/local/bin/sudo", "/usr/local/bin/podman", "run",
 		"--rm", "--interactive", "--tty",
-		//"--name", container->name, // this will be necessary when reattach is implemented
+		// "--name", name,   // when reattach is implemented
 		container.Image, "/bin/sh",
 	}
 
-	cmd := exec.Command("/usr/local/bin/sudo", args...)
-	if err := cmd.Run(); err != nil {
-		fmt.Fprintf(os.Stderr, "error: failed to run container: %v\n", err)
+	if err := syscall.Exec(argv[0], argv, os.Environ()); err != nil {
+		fmt.Fprintf(os.Stderr, "error: failed to exec podman: %v\n", err)
+		os.Exit(1)
 	}
 
 	os.Exit(0)

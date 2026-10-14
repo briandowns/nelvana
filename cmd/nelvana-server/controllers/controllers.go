@@ -29,7 +29,8 @@ const (
 	rolesPath = adminPath + "/roles"
 )
 
-// Controller is the main controller for the application, responsible for handling HTTP requests and managing the application's state.
+// Controller is the main controller for the application, responsible for
+// handling HTTP requests and managing the application's state.
 type Controller struct {
 	mu     *sync.Mutex
 	log    *zap.Logger
@@ -93,10 +94,10 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 	router.HandleFunc(usersPath, cmAuth(c.usersHandler())).Methods(http.MethodGet)
 
 	// key handlers
-	router.HandleFunc(keysPath+"/{username}", cmAuth(c.userHandlerGet())).Methods(http.MethodGet)
-	router.HandleFunc(keyPath+"/{username}", cmAuth(c.userHandlerDelete())).Methods(http.MethodDelete)
-	router.HandleFunc(keyPath+"/{username}", cmAuth(c.userHandlerPatch())).Methods(http.MethodPatch)
-	router.HandleFunc(keyPath, cmAuth(c.userHandlerPost())).Methods(http.MethodPost)
+	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerGet())).Methods(http.MethodGet)
+	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerDelete())).Methods(http.MethodDelete)
+	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerPatch())).Methods(http.MethodPatch)
+	router.HandleFunc(keyPath, cmAuth(c.keyHandlerPost())).Methods(http.MethodPost)
 
 	// role handlers
 	router.HandleFunc(rolePath+"/{name}", cmAuth(c.roleHandlerGet())).Methods(http.MethodGet)
