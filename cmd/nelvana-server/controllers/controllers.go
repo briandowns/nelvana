@@ -93,12 +93,6 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 	// users handlers
 	router.HandleFunc(usersPath, cmAuth(c.usersHandler())).Methods(http.MethodGet)
 
-	// key handlers
-	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerGet())).Methods(http.MethodGet)
-	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerDelete())).Methods(http.MethodDelete)
-	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerPatch())).Methods(http.MethodPatch)
-	router.HandleFunc(keyPath, cmAuth(c.keyHandlerPost())).Methods(http.MethodPost)
-
 	// role handlers
 	router.HandleFunc(rolePath+"/{name}", cmAuth(c.roleHandlerGet())).Methods(http.MethodGet)
 	router.HandleFunc(rolePath+"/{name}", adminAuth(c.roleHandlerDelete())).Methods(http.MethodDelete)
@@ -107,6 +101,16 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 
 	// roles handlers
 	router.HandleFunc(rolesPath, cmAuth(c.rolesHandler())).Methods(http.MethodGet)
+
+	// key handlers
+	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerGet())).Methods(http.MethodGet)
+	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerDelete())).Methods(http.MethodDelete)
+	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerPatch())).Methods(http.MethodPatch)
+	router.HandleFunc(keyPath, cmAuth(c.keyHandlerPost())).Methods(http.MethodPost)
+
+	if err := c.addWebHandlers(router); err != nil {
+		return nil, err
+	}
 
 	return router, nil
 }

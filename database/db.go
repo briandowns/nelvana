@@ -149,9 +149,9 @@ func (d *DB) Users() ([]User, error) {
 }
 
 // UserByID returns a user by their ID from the database, preloading their associated roles and SSH keys.
-func (d *DB) UserByID(id int) (*User, error) {
+func (d *DB) UserByID(id uint) (*User, error) {
 	var user User
-	if err := d.db.Preload(clause.Associations).Find(&user, id).Error; err != nil {
+	if err := d.db.Table("users").Find(&user, id).Error; err != nil {
 		return nil, err
 	}
 
@@ -161,7 +161,7 @@ func (d *DB) UserByID(id int) (*User, error) {
 // UserByUsername returns a user by their username from the database, preloading their associated roles and SSH keys.
 func (d *DB) UserByUsername(username string) (*User, error) {
 	var user User
-	if err := d.db.Preload(clause.Associations).Find(&user, "username = ?", username).Error; err != nil {
+	if err := d.db.Table("users").Find(&user, "username = ?", username).Error; err != nil {
 		return nil, err
 	}
 
@@ -223,6 +223,16 @@ func (d *DB) SSHKeyByID(id uint) (*SSHKey, error) {
 	}
 
 	return &sshKey, nil
+}
+
+// SSHKeysByUserID returns a list of SSH keys associated with a given user ID from the database.
+func (d *DB) SSHKeysByUserID(uid uint) ([]SSHKey, error) {
+	var keys []SSHKey
+	if err := d.db.Where("user_id = ?", uid).Order("id").Find(&keys).Error; err != nil {
+		return nil, err
+	}
+
+	return keys, nil
 }
 
 // SSHKeyByFingerprint returns an SSH key by its fingerprint from the database.
@@ -296,6 +306,17 @@ func (d *DB) ContainerByUserID(userID uint) (*Container, error) {
 	}
 
 	return &container, nil
+}
+
+func (d *DB) ContainersByUserID(userID uint) ([]Container, error) {
+	var containers []Container
+	if err := d.db.Table("containers").
+		Joins("JOIN ssh_keys ON ssh_keys.id = containers.ssh_key_id").
+		Find(&containers, "ssh_keys.user_id = ?", userID).Error; err != nil {
+		return nil, err
+	}
+
+	return containers, nil
 }
 
 func (d *DB) ContainerBySSHKeyID(keyID uint) (*Container, error) {

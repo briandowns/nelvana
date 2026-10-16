@@ -12,8 +12,6 @@ import (
 	"go.uber.org/zap"
 )
 
-var errkeyAlreadyExists = errors.New("key already exists")
-
 func (c *Controller) keyHandlerPost() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var nkr database.SSHKey

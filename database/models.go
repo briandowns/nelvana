@@ -16,7 +16,7 @@ type User struct {
 	LastName     string `json:"last_name" gorm:"column:last_name"`
 	Token        string `json:"-" gorm:"column:token"`
 	PasswordHash string `json:"password_hash" gorm:"column:password"`
-	RoleID       uint   `json:"-" gorm:"column:role_id;uniqueIndex"`
+	RoleID       uint   `json:"-" gorm:"column:role_id"`
 	Role         Role   `json:"role" gorm:"foreignKey:RoleID;constraint:OnDelete:CASCADE"`
 }
 
@@ -43,6 +43,7 @@ type Container struct {
 	ContainerID   string    `json:"container_id" gorm:"column:container_id"`
 	Image         string    `json:"image" gorm:"column:image"`
 	Persistent    bool      `json:"persistent" gorm:"column:persistent"`
+	Active        bool      `json:"active" gorm:"column:active"`
 	LastStartedAt time.Time `json:"last_started_at" gorm:"column:last_started_at"`
 	LastStoppedAt time.Time `json:"last_stopped_at" gorm:"column:last_stopped_at"`
 	SSHKeyID      uint      `json:"-" gorm:"column:ssh_key_id;uniqueIndex"`
