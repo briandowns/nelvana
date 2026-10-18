@@ -83,7 +83,7 @@ func main() {
 		"/usr/local/bin/sudo", "/usr/local/bin/podman", "run",
 		"--rm", "--interactive", "--tty",
 		// "--name", name,   // when reattach is implemented
-		container.Image, "/bin/sh",
+		container.Image.Name, "/bin/sh",
 	}
 
 	if err := syscall.Exec(argv[0], argv, os.Environ()); err != nil {

@@ -27,6 +27,9 @@ const (
 
 	rolePath  = adminPath + "/role"
 	rolesPath = adminPath + "/roles"
+
+	imagePath  = adminPath + "/image"
+	imagesPath = adminPath + "/images"
 )
 
 // Controller is the main controller for the application, responsible for
@@ -101,6 +104,15 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 
 	// roles handlers
 	router.HandleFunc(rolesPath, cmAuth(c.rolesHandler())).Methods(http.MethodGet)
+
+	// image handlers
+	router.HandleFunc(imagePath+"/{name}", cmAuth(c.imageHandlerGet())).Methods(http.MethodGet)
+	router.HandleFunc(imagePath+"/{name}", adminAuth(c.imageHandlerDelete())).Methods(http.MethodDelete)
+	router.HandleFunc(imagePath+"/{name}", adminAuth(c.imageHandlerPatch())).Methods(http.MethodPatch)
+	router.HandleFunc(imagePath, adminAuth(c.imageHandlerPost())).Methods(http.MethodPost)
+
+	// images handlers
+	router.HandleFunc(rolesPath, cmAuth(c.imagesHandler())).Methods(http.MethodGet)
 
 	// key handlers
 	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerGet())).Methods(http.MethodGet)

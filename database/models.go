@@ -35,19 +35,28 @@ type SSHKey struct {
 	UserID      uint   `json:"user_id" gorm:"column:user_id;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 }
 
+// Image represents a container image in the system.
+type Image struct {
+	gorm.Model
+	Name    string `json:"name" gorm:"column:name"`
+	Version string `json:"version" gorm:"column:version"`
+	Linux   bool   `json:"linux" gorm:"column:linux"`
+}
+
 // Container represents a container associated with a user.
 type Container struct {
 	gorm.Model
 	Name          string    `json:"name" gorm:"column:name"`
 	ExecPath      string    `json:"exec_path" gorm:"column:exec_path"`
 	ContainerID   string    `json:"container_id" gorm:"column:container_id"`
-	Image         string    `json:"image" gorm:"column:image"`
 	Persistent    bool      `json:"persistent" gorm:"column:persistent"`
 	Active        bool      `json:"active" gorm:"column:active"`
 	LastStartedAt time.Time `json:"last_started_at" gorm:"column:last_started_at"`
 	LastStoppedAt time.Time `json:"last_stopped_at" gorm:"column:last_stopped_at"`
 	SSHKeyID      uint      `json:"-" gorm:"column:ssh_key_id;uniqueIndex"`
 	SSHKey        *SSHKey   `json:"-" gorm:"foreignKey:SSHKeyID;constraint:OnDelete:CASCADE"`
+	ImageID       uint      `json:"-" gorm:"column:image_id;uniqueIndex"`
+	Image         *Image    `json:"-" gorm:"foreignKey:ImageID;constraint:OnDelete:CASCADE"`
 }
 
 // SetAPIKey generates a SHA-256 hash of the user's token.

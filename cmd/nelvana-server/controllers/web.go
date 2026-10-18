@@ -29,11 +29,18 @@ const (
 	sessionName = "nelvana"
 )
 
-// Only images listed here can be selected. These run under sudo podman,
-// so never accept a free-form image from a browser.
+// images listed here can be selected
 var allowedImages = []string{
-	"ghcr.io/freebsd/freebsd-runtime:15.1",
+	"docker.io/alpine:3.24.2",
+	"docker.io/briandowns/freebsd-dev:15.1",
 	"ghcr.io/freebsd/freebsd-runtime:14.3",
+	"ghcr.io/freebsd/freebsd-dynamic:14.3",
+	"ghcr.io/freebsd/freebsd-dynamic:14.4",
+	"ghcr.io/freebsd/freebsd-runtime:14.4",
+	"ghcr.io/freebsd/freebsd-notoolchain:15.1",
+	"ghcr.io/freebsd/freebsd-toolchain:15.1",
+	"ghcr.io/freebsd/freebsd-runtime:15.1",
+	"ghcr.io/freebsd/freebsd-dynamic:15.1",
 }
 
 var (
@@ -50,7 +57,7 @@ type web struct {
 
 // addWebHandlers serves the single page app and its JSON API.
 func (c *Controller) addWebHandlers(router *mux.Router) error {
-	// Hash + encryption keys. Random per start, so sessions reset on
+	// hash + encryption keys. Random per start, so sessions reset on
 	// restart. Load these from config if you want them to survive.
 	secret := make([]byte, 64)
 	if _, err := rand.Read(secret); err != nil {
@@ -154,6 +161,7 @@ func (wb *web) save(w http.ResponseWriter, r *http.Request, s *sessions.Session)
 	s.Options.HttpOnly = true
 	s.Options.SameSite = http.SameSiteStrictMode
 	s.Options.Secure = r.TLS != nil // behind a TLS proxy: set true
+
 	if err := s.Save(r, w); err != nil {
 		wb.c.log.Error(err.Error())
 	}
@@ -168,19 +176,19 @@ func (wb *web) auth(next authed) http.HandlerFunc {
 			writeErr(w, http.StatusUnauthorized, "not logged in")
 			return
 		}
+
 		user, err := wb.c.db.UserByID(uid)
 		if err != nil {
 			writeErr(w, http.StatusUnauthorized, "not logged in")
 			return
 		}
+
 		next(w, r, user)
 	}
 }
 
 // startSession logs the user in and replies with their username.
-func (wb *web) startSession(w http.ResponseWriter, r *http.Request,
-	status int, user *database.User,
-) {
+func (wb *web) startSession(w http.ResponseWriter, r *http.Request, status int, user *database.User) {
 	s := wb.sess(r)
 	s.Values = map[any]any{"uid": user.ID}
 	wb.save(w, r, s)
@@ -189,6 +197,7 @@ func (wb *web) startSession(w http.ResponseWriter, r *http.Request,
 
 // ---- login / register / logout --------------------------------------------
 
+// login checks the username and password, and starts a session if valid.
 func (wb *web) login(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Username string `json:"username"`
@@ -215,6 +224,7 @@ func (wb *web) login(w http.ResponseWriter, r *http.Request) {
 	wb.startSession(w, r, http.StatusOK, user)
 }
 
+// register creates a new user account and starts a session.
 func (wb *web) register(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Username  string `json:"username"`
@@ -232,8 +242,7 @@ func (wb *web) register(w http.ResponseWriter, r *http.Request) {
 
 	switch {
 	case !usernameRe.MatchString(username):
-		writeErr(w, http.StatusBadRequest, "username: 3-32 chars, lowercase "+
-			"letters, digits, - or _, starting with a letter")
+		writeErr(w, http.StatusBadRequest, "username: 3-32 chars, lowercase letters, digits, - or _, starting with a letter")
 		return
 	case email != "" && !strings.Contains(email, "@"):
 		writeErr(w, http.StatusBadRequest, "email looks invalid")
@@ -276,6 +285,7 @@ func (wb *web) register(w http.ResponseWriter, r *http.Request) {
 	wb.startSession(w, r, http.StatusCreated, user)
 }
 
+// logout ends the session and clears the cookie.
 func (wb *web) logout(w http.ResponseWriter, r *http.Request) {
 	s := wb.sess(r)
 	s.Options.MaxAge = -1
@@ -284,6 +294,7 @@ func (wb *web) logout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
+// me returns the current logged-in user's username.
 func (wb *web) me(w http.ResponseWriter, r *http.Request, user *database.User) {
 	writeJSON(w, http.StatusOK, map[string]string{"username": user.Username})
 }
@@ -304,6 +315,7 @@ type containerJSON struct {
 	Active      bool   `json:"active"`
 }
 
+// dashboard returns the user's containers, SSH keys, and allowed images.
 func (wb *web) dashboard(w http.ResponseWriter, r *http.Request, user *database.User) {
 	keys, err := wb.c.db.SSHKeysByUserID(user.ID)
 	if err != nil {
@@ -311,6 +323,15 @@ func (wb *web) dashboard(w http.ResponseWriter, r *http.Request, user *database.
 		writeErr(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
+
+	images, err := wb.c.db.Images()
+	if err != nil {
+		wb.c.log.Error(err.Error())
+		writeErr(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	_ = images
+
 	cs, err := wb.c.db.ContainersByUserID(user.ID)
 	if err != nil {
 		wb.c.log.Error(err.Error())
@@ -322,7 +343,11 @@ func (wb *web) dashboard(w http.ResponseWriter, r *http.Request, user *database.
 	containers := make([]containerJSON, 0, len(cs))
 
 	for _, c := range cs {
-		cj := containerJSON{ID: c.ID, Name: c.Name, Image: c.Image}
+		cj := containerJSON{
+			ID:    c.ID,
+			Name:  c.Name,
+			Image: c.Image.Name,
+		}
 		if c.SSHKeyID != 0 {
 			used[c.SSHKeyID] = true
 		}
@@ -331,11 +356,10 @@ func (wb *web) dashboard(w http.ResponseWriter, r *http.Request, user *database.
 			cj.Fingerprint = c.SSHKey.Fingerprint
 		}
 
-		// if c.LastStartedAt != time.Time{} {
-		// 	cj.LastStarted = c.LastStartedAt.Format("2006-01-02 15:04")
-		// 	cj.Active = c.LastStoppedAt == nil ||
-		// 		c.LastStartedAt.After(*c.LastStoppedAt)
-		// }
+		if !c.LastStartedAt.IsZero() {
+			cj.LastStarted = c.LastStartedAt.Format("2006-01-02 15:04")
+			cj.Active = !c.LastStoppedAt.IsZero() || c.LastStartedAt.After(c.LastStoppedAt)
+		}
 		containers = append(containers, cj)
 	}
 
@@ -380,9 +404,11 @@ func parsePublicKey(text string) (line, fp string, err error) {
 	if err != nil {
 		return "", "", errors.New("not a valid SSH public key")
 	}
+
 	if len(bytes.TrimSpace(rest)) != 0 {
 		return "", "", errors.New("provide exactly one key")
 	}
+
 	if pub.Type() == "ssh-dss" {
 		return "", "", errors.New("DSA keys are not supported")
 	}
@@ -399,12 +425,18 @@ func (wb *web) addKey(w http.ResponseWriter, r *http.Request, user *database.Use
 	if !readJSON(w, r, &in) {
 		return
 	}
+
 	line, fp, err := parsePublicKey(in.PublicKey)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	key := &database.SSHKey{UserID: user.ID, PublicKey: line, Fingerprint: fp}
+
+	key := &database.SSHKey{
+		UserID:      user.ID,
+		PublicKey:   line,
+		Fingerprint: fp,
+	}
 	if err := wb.c.db.NewSSHKey(key); err != nil {
 		wb.c.log.Error(err.Error())
 		writeErr(w, http.StatusConflict, "could not add key (already registered?)")
@@ -414,6 +446,8 @@ func (wb *web) addKey(w http.ResponseWriter, r *http.Request, user *database.Use
 }
 
 // ---- containers -----------------------------------------------------------
+
+// addContainer creates a new container for the user, associated with a specific SSH key and image.
 func (wb *web) addContainer(w http.ResponseWriter, r *http.Request, user *database.User) {
 	var in struct {
 		KeyID uint   `json:"key_id"`
@@ -427,12 +461,11 @@ func (wb *web) addContainer(w http.ResponseWriter, r *http.Request, user *databa
 	name := strings.ToLower(strings.TrimSpace(in.Name))
 
 	if !nameRe.MatchString(name) {
-		writeErr(w, http.StatusBadRequest,
-			"name: lowercase letters, digits, . _ - (max 63)")
+		writeErr(w, http.StatusBadRequest, "name: lowercase letters, digits, . _ - (max 63)")
 		return
 	}
 
-	allowed := false
+	var allowed bool
 	for _, img := range allowedImages {
 		if img == in.Image {
 			allowed = true
@@ -453,7 +486,7 @@ func (wb *web) addContainer(w http.ResponseWriter, r *http.Request, user *databa
 	c := &database.Container{
 		SSHKeyID:   kid,
 		Name:       name,
-		Image:      in.Image,
+		ImageID:    1,
 		Persistent: false,
 	}
 	if err := wb.c.db.NewContainer(c); err != nil {

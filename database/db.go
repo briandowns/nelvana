@@ -74,6 +74,7 @@ func (d *DB) migrate() error {
 	if err := d.db.AutoMigrate(
 		&User{},
 		&SSHKey{},
+		&Image{},
 		&Container{},
 		&Role{},
 	); err != nil {
@@ -337,4 +338,52 @@ func (d *DB) ContainerBySSHKeyID(keyID uint) (*Container, error) {
 // ContainerDelete deletes a container from the database by its ID.
 func (d *DB) ContainerDelete(id uint) error {
 	return d.db.Table("containers").Delete(&Container{}, id).Error
+}
+
+// NewImage creates a new image in the database within a transaction.
+func (d *DB) NewImage(image *Image) error {
+	return d.db.Transaction(func(tx *gorm.DB) error {
+		return tx.Create(image).Error
+	})
+}
+
+// Images returns a slice of all images in the database.
+func (d *DB) Images() ([]Image, error) {
+	var images []Image
+	if err := d.db.Find(&images).Error; err != nil {
+		return nil, err
+	}
+	return images, nil
+}
+
+// ImageByID returns an image by its ID from the database.
+func (d *DB) ImageByID(id int) (*Image, error) {
+	var image Image
+	if err := d.db.Table("images").Find(&image, id).Error; err != nil {
+		return nil, err
+	}
+
+	return &image, nil
+}
+
+// ImageByName returns an image by its name from the database.
+func (d *DB) ImageByName(name string) (*Image, error) {
+	var image Image
+	if err := d.db.Table("images").Find(&image, "name = ?", name).Error; err != nil {
+		return nil, err
+	}
+
+	return &image, nil
+}
+
+// ImageUpdate updates an image's name, version, and Linux status in the database within a transaction.
+func (d *DB) ImageUpdate(name string, image *Image) error {
+	return d.db.Transaction(func(tx *gorm.DB) error {
+		return tx.Exec("UPDATE images SET name = ?, version = ? WHERE name = ?", image.Name, image.Version, name).Error
+	})
+}
+
+// ImageDelete deletes an image from the database by its ID.
+func (d *DB) ImageDelete(id int) error {
+	return d.db.Table("images").Delete(&Role{}, id).Error
 }
