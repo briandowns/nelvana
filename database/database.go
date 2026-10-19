@@ -289,6 +289,16 @@ func (d *DB) Containers() ([]Container, error) {
 	return containers, nil
 }
 
+// ContainerByName returns a container by its name from the database.
+func (d *DB) ContainerByName(name string) (*Container, error) {
+	var container Container
+	if err := d.db.Table("containers").Find(&container, name).Error; err != nil {
+		return nil, err
+	}
+
+	return &container, nil
+}
+
 // ContainerByID returns a container by its ID from the database.
 func (d *DB) ContainerByID(id int) (*Container, error) {
 	var container Container
