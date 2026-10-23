@@ -1,16 +1,13 @@
 package controllers
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
 
 	"github.com/briandowns/nelvana/database"
 	"github.com/gorilla/mux"
-	"go.podman.io/podman/v6/pkg/bindings/containers"
 	"go.uber.org/zap"
 )
 
@@ -124,15 +121,15 @@ func (c *Controller) containersHandler() http.HandlerFunc {
 		// 	return
 		// }
 
-		ctx := context.Background()
+		// ctx := context.Background()
 
-		cs, err := containers.List(ctx, nil)
-		if err != nil {
-			fmt.Println(err)
-			os.Exit(1)
-		}
+		// cs, err := containers.List(ctx, nil)
+		// if err != nil {
+		// 	fmt.Println(err)
+		// 	os.Exit(1)
+		// }
 
-		if err := json.NewEncoder(w).Encode(cs); err != nil {
+		if err := json.NewEncoder(w).Encode("{}"); err != nil {
 			c.log.Error(err.Error())
 			http.Error(w, "", http.StatusInternalServerError)
 			return

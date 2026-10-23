@@ -33,14 +33,18 @@ PRAGMA foreign_keys = ON;
 --         ON DELETE CASCADE
 -- );
 
+-- New Roles
+INSERT INTO roles (name, description) VALUES ('admin', 'Administrator role with full access');
+INSERT INTO roles (name, description) VALUES ('user', 'Regular user role with limited access');
+
 -- New Users
-INSERT INTO users (username, email, first_name, last_name, password)
-VALUES ('bdowns', 'brian.downs@gmail.com', 'Brian', 'Downs', 'asdf1234');
+INSERT INTO users (username, email, first_name, last_name, password, role_id)
+VALUES ('bdowns', 'brian.downs@gmail.com', 'Brian', 'Downs', 'asdf1234', 1);
 
-INSERT INTO users (username, email, first_name, last_name, password)
-VALUES ('jchohen', 'calmcacti@gmail.com', 'Jessica', 'Cohen', 'asdf1234');
+INSERT INTO users (username, email, first_name, last_name, password, role_id)
+VALUES ('jchohen', 'calmcacti@gmail.com', 'Jessica', 'Cohen', 'asdf1234', 2);
 
--- Images
+-- New Images
 INSERT INTO images (name, version, linux) VALUES ('ghcr.io/freebsd/freebsd-runtime', '14.2', 0);
 INSERT INTO images (name, version, linux) VALUES ('ghcr.io/freebsd/freebsd-runtime', '14.3', 0);
 INSERT INTO images (name, version, linux) VALUES ('ghcr.io/freebsd/freebsd-runtime', '14.4', 0);
@@ -52,6 +56,7 @@ INSERT INTO images (name, version, linux) VALUES ('ghcr.io/freebsd/freebsd-stati
 INSERT INTO images (name, version, linux) VALUES ('ghcr.io/freebsd/freebsd-dynamic', '14.3', 0);
 INSERT INTO images (name, version, linux) VALUES ('ghcr.io/freebsd/freebsd-dynamic', '15.1', 0);
 INSERT INTO images (name, version, linux) VALUES ('docker.io/briandowns/freebsd-dev', '15.1', 0);
+INSERT INTO images (name, version, linux) VALUES ('docker.io/briandowns/freebsd-shell', '15.1', 0);
 INSERT INTO images (name, version, linux) VALUES ('registry.suse.com/bci/bci-base', '16.0', 1);
 INSERT INTO images (name, version, linux) VALUES ('docker.io/library/golang', '1.26.5-alpine', 1);
 
@@ -61,8 +66,6 @@ VALUES (1, 'bdowns-base-1', 'ghcr.io/freebsd/freebsd-runtime:15.1', '/bin/sh', 0
 
 INSERT INTO containers (ssh_key_id, name, image, exec_path, persistent)
 VALUES (2, 'jchohen-base-1', 'ghcr.io/freebsd/freebsd-runtime:14.3', '/bin/sh', 0);
-
-
 
 -- New Keys
 INSERT INTO ssh_keys (user_id, public_key, fingerprint)

@@ -15,9 +15,9 @@ type User struct {
 	FirstName    string `json:"first_name" gorm:"column:first_name"`
 	LastName     string `json:"last_name" gorm:"column:last_name"`
 	Token        string `json:"-" gorm:"column:token"`
-	PasswordHash string `json:"password_hash" gorm:"column:password"`
+	PasswordHash string `json:"-" gorm:"column:password"`
 	RoleID       uint   `json:"-" gorm:"column:role_id"`
-	Role         Role   `json:"role" gorm:"foreignKey:RoleID;constraint:OnDelete:CASCADE"`
+	Role         Role   `json:"-" gorm:"foreignKey:RoleID;constraint:OnDelete:CASCADE"`
 }
 
 // Role represents a user role in the system with a name and description.
@@ -38,8 +38,8 @@ type SSHKey struct {
 // Image represents a container image in the system.
 type Image struct {
 	gorm.Model
-	Name    string `json:"name" gorm:"column:name"`
-	Version string `json:"version" gorm:"column:version"`
+	Name    string `json:"name" gorm:"column:name;uniqueIndex:idx_group_img_n_ver"`
+	Version string `json:"version" gorm:"column:version;uniqueIndex:idx_group_img_n_ver"`
 	Linux   bool   `json:"linux" gorm:"column:linux"`
 }
 
