@@ -78,7 +78,11 @@ func (c *Controller) containerHandlerDelete() http.HandlerFunc {
 			return
 		}
 
-		fmt.Fprintf(w, "%d", http.StatusOK)
+		if _, err := fmt.Fprintf(w, "%d", http.StatusOK); err != nil {
+			c.log.Error(err.Error())
+			http.Error(w, "", http.StatusInternalServerError)
+			return
+		}
 	}
 }
 

@@ -149,7 +149,9 @@ func writeTable(w io.Writer, rows []map[string]any, cols []string) error {
 	for i, c := range cols {
 		header[i] = strings.ToUpper(c)
 	}
-	fmt.Fprintln(tw, strings.Join(header, "\t"))
+	if _, err := fmt.Fprintln(tw, strings.Join(header, "\t")); err != nil {
+		return err
+	}
 
 	for _, r := range rows {
 		line := make([]string, len(cols))
@@ -157,7 +159,9 @@ func writeTable(w io.Writer, rows []map[string]any, cols []string) error {
 			v, _ := lookup(r, c)
 			line[i] = cell(v)
 		}
-		fmt.Fprintln(tw, strings.Join(line, "\t"))
+		if _, err := fmt.Fprintln(tw, strings.Join(line, "\t")); err != nil {
+			return err
+		}
 	}
 
 	return tw.Flush()
@@ -172,7 +176,9 @@ func writeObject(w io.Writer, m map[string]any) error {
 
 	tw := tabwriter.NewWriter(w, 0, 8, 2, ' ', 0)
 	for _, k := range keys {
-		fmt.Fprintf(tw, "%s:\t%s\n", k, cell(m[k]))
+		if _, err := fmt.Fprintf(tw, "%s:\t%s\n", k, cell(m[k])); err != nil {
+			return err
+		}
 	}
 
 	return tw.Flush()

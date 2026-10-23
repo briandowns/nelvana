@@ -118,13 +118,13 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 	router.HandleFunc(imagesPath, cmAuth(c.imagesHandler())).Methods(http.MethodGet)
 
 	// containers handlers
-	router.HandleFunc(containerPath+"/{name}", cmAuth(c.imageHandlerGet())).Methods(http.MethodGet)
-	router.HandleFunc(containerPath+"/{name}", cmAuth(c.imageHandlerDelete())).Methods(http.MethodDelete)
-	router.HandleFunc(containerPath+"/{name}", cmAuth(c.imageHandlerPatch())).Methods(http.MethodPatch)
-	router.HandleFunc(containerPath, cmAuth(c.imageHandlerPost())).Methods(http.MethodPost)
+	router.HandleFunc(containerPath+"/{name}", cmAuth(c.containerHandlerGet())).Methods(http.MethodGet)
+	router.HandleFunc(containerPath+"/{name}", cmAuth(c.containerHandlerDelete())).Methods(http.MethodDelete)
+	router.HandleFunc(containerPath+"/{name}", cmAuth(c.containerHandlerPatch())).Methods(http.MethodPatch)
+	router.HandleFunc(containerPath, cmAuth(c.containerHandlerPost())).Methods(http.MethodPost)
 
 	// containers handlers
-	router.HandleFunc(containersPath, cmAuth(c.imagesHandler())).Methods(http.MethodGet)
+	router.HandleFunc(containersPath, cmAuth(c.containersHandler())).Methods(http.MethodGet)
 
 	// key handlers
 	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerGet())).Methods(http.MethodGet)
