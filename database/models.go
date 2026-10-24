@@ -51,12 +51,12 @@ type Container struct {
 	ContainerID   string    `json:"container_id" gorm:"column:container_id"`
 	Persistent    bool      `json:"persistent" gorm:"column:persistent"`
 	Active        bool      `json:"active" gorm:"column:active"`
+	SSHKeyID      uint      `json:"ssh_key_id" gorm:"column:ssh_key_id;uniqueIndex"`
+	SSHKey        *SSHKey   `json:"-" gorm:"foreignKey:SSHKeyID;constraint:OnDelete:CASCADE"`
+	ImageID       uint      `json:"image_id" gorm:"column:image_id;uniqueIndex"`
+	Image         *Image    `json:"-" gorm:"foreignKey:ImageID;constraint:OnDelete:CASCADE"`
 	LastStartedAt time.Time `json:"last_started_at" gorm:"column:last_started_at"`
 	LastStoppedAt time.Time `json:"last_stopped_at" gorm:"column:last_stopped_at"`
-	SSHKeyID      uint      `json:"-" gorm:"column:ssh_key_id;uniqueIndex"`
-	SSHKey        *SSHKey   `json:"-" gorm:"foreignKey:SSHKeyID;constraint:OnDelete:CASCADE"`
-	ImageID       uint      `json:"-" gorm:"column:image_id;uniqueIndex"`
-	Image         *Image    `json:"-" gorm:"foreignKey:ImageID;constraint:OnDelete:CASCADE"`
 }
 
 // GenerateToken generates a random token for the user and assigns it to the Token field.
