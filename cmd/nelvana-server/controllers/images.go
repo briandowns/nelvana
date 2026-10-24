@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/briandowns/nelvana/database"
 	"github.com/gorilla/mux"
@@ -59,13 +60,19 @@ func (c *Controller) imageHandlerPost() http.HandlerFunc {
 
 func (c *Controller) imageHandlerDelete() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		imageName := mux.Vars(r)["name"]
-		if imageName == "" {
-			c.log.Error("failed to get image", zap.Error(errors.New("empty image handler provided")))
+		id := mux.Vars(r)["id"]
+		if id == "" {
+			c.log.Error("failed to get image", zap.Error(errors.New("empty image param provided")))
 			return
 		}
 
-		image, err := c.db.ImageByName(imageName)
+		imageID, err := strconv.Atoi(id)
+		if err != nil {
+			c.log.Error(err.Error())
+			return
+		}
+
+		image, err := c.db.ImageByID(imageID)
 		if err != nil {
 			c.log.Error(err.Error())
 			http.Error(w, "", http.StatusInternalServerError)
@@ -78,7 +85,7 @@ func (c *Controller) imageHandlerDelete() http.HandlerFunc {
 			return
 		}
 
-		fmt.Fprintf(w, "%d", http.StatusOK)
+		_, _ = fmt.Fprintf(w, "%d", http.StatusOK)
 	}
 }
 

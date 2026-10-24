@@ -12,6 +12,11 @@ import (
 	"go.uber.org/zap"
 )
 
+type KeyReq struct {
+	ID          uint   `json:"id"`
+	Fingerprint string `json:"fingerprint"`
+}
+
 func (c *Controller) keyHandlerPost() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var nkr database.SSHKey
@@ -38,7 +43,6 @@ func (c *Controller) keyHandlerPost() http.HandlerFunc {
 		}
 
 		token := r.Header.Get("X-Nelvana-Token")
-		fmt.Println("Token: ", token)
 		user, err := c.db.UserByToken(token)
 		if err != nil {
 			c.log.Error(err.Error())
@@ -96,6 +100,46 @@ func (c *Controller) keyHandlerGet() http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(key); err != nil {
+			c.log.Error(err.Error())
+			http.Error(w, "", http.StatusInternalServerError)
+			return
+		}
+	}
+}
+
+// keysHandler
+func (c *Controller) keysHandlerGet() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		token := r.Header.Get("X-Nelvana-Token")
+		user, err := c.db.UserByToken(token)
+		if err != nil {
+			c.log.Error(err.Error())
+			http.Error(w, "", http.StatusInternalServerError)
+			return
+		}
+		if user.ID == 0 {
+			c.log.Error("user now found")
+			http.Error(w, "user not found", http.StatusNotFound)
+			return
+		}
+
+		keys, err := c.db.SSHKeysByUserID(user.ID)
+		if err != nil {
+			c.log.Error(err.Error())
+			http.Error(w, "", http.StatusInternalServerError)
+			return
+		}
+
+		keysResp := make([]KeyReq, len(keys))
+		for i, key := range keys {
+			keysResp[i] = KeyReq{
+				ID:          key.ID,
+				Fingerprint: key.Fingerprint,
+			}
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(&keysResp); err != nil {
 			c.log.Error(err.Error())
 			http.Error(w, "", http.StatusInternalServerError)
 			return

@@ -95,8 +95,6 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 	router.HandleFunc(userPath+"/{username}", adminAuth(c.userHandlerDelete())).Methods(http.MethodDelete)
 	router.HandleFunc(userPath+"/{username}", adminAuth(c.userHandlerPatch())).Methods(http.MethodPatch)
 	router.HandleFunc(userPath, adminAuth(c.userHandlerPost())).Methods(http.MethodPost)
-
-	// users handlers
 	router.HandleFunc(usersPath, adminAuth(c.usersHandler())).Methods(http.MethodGet)
 
 	// role handlers
@@ -104,17 +102,13 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 	router.HandleFunc(rolePath+"/{name}", adminAuth(c.roleHandlerDelete())).Methods(http.MethodDelete)
 	router.HandleFunc(rolePath+"/{name}", adminAuth(c.roleHandlerPatch())).Methods(http.MethodPatch)
 	router.HandleFunc(rolePath, adminAuth(c.roleHandlerPost())).Methods(http.MethodPost)
-
-	// roles handlers
 	router.HandleFunc(rolesPath, adminAuth(c.rolesHandler())).Methods(http.MethodGet)
 
 	// image handlers
 	router.HandleFunc(imagePath+"/{name}", cmAuth(c.imageHandlerGet())).Methods(http.MethodGet)
-	router.HandleFunc(imagePath+"/{name}", cmAuth(c.imageHandlerDelete())).Methods(http.MethodDelete)
+	router.HandleFunc(imagePath+"/{id}", cmAuth(c.imageHandlerDelete())).Methods(http.MethodDelete)
 	router.HandleFunc(imagePath+"/{name}", cmAuth(c.imageHandlerPatch())).Methods(http.MethodPatch)
 	router.HandleFunc(imagePath, cmAuth(c.imageHandlerPost())).Methods(http.MethodPost)
-
-	// images handlers
 	router.HandleFunc(imagesPath, cmAuth(c.imagesHandler())).Methods(http.MethodGet)
 
 	// containers handlers
@@ -122,8 +116,6 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 	router.HandleFunc(containerPath+"/{name}", cmAuth(c.containerHandlerDelete())).Methods(http.MethodDelete)
 	router.HandleFunc(containerPath+"/{name}", cmAuth(c.containerHandlerPatch())).Methods(http.MethodPatch)
 	router.HandleFunc(containerPath, cmAuth(c.containerHandlerPost())).Methods(http.MethodPost)
-
-	// containers handlers
 	router.HandleFunc(containersPath, cmAuth(c.containersHandler())).Methods(http.MethodGet)
 
 	// key handlers
@@ -131,6 +123,7 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerDelete())).Methods(http.MethodDelete)
 	router.HandleFunc(keyPath+"/{id}", cmAuth(c.keyHandlerPatch())).Methods(http.MethodPatch)
 	router.HandleFunc(keyPath, cmAuth(c.keyHandlerPost())).Methods(http.MethodPost)
+	router.HandleFunc(keysPath, cmAuth(c.keysHandlerGet())).Methods(http.MethodGet)
 
 	if err := c.addWebHandlers(router); err != nil {
 		return nil, err

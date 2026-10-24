@@ -364,6 +364,7 @@ func (d *DB) Images() ([]Image, error) {
 	if err := d.db.Find(&images).Error; err != nil {
 		return nil, err
 	}
+
 	return images, nil
 }
 

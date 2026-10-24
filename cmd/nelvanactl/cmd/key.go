@@ -11,14 +11,14 @@ import (
 // The key endpoints are addressed by numeric ID and the API has no
 // collection endpoint for keys.
 var keyRes = resource{
-	name:    "key",
-	aliases: []string{"keys"},
-	ident:   "id",
-	nameKey: "id",
-	path:    basePath + "/key",
-	cols:    []string{"id", "fingerprint", "user_id", "public_key"},
-	noList:  true,
-	noAdd:   true,
+	name:     "key",
+	aliases:  []string{"keys"},
+	ident:    "id",
+	nameKey:  "id",
+	path:     basePath + "/key",
+	listPath: basePath + "/keys",
+	cols:     []string{"id", "fingerprint"},
+	noAdd:    true,
 }
 
 // keyAddReq mirrors database.SSHKey. Adjust the json tags here if the
