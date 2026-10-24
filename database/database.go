@@ -214,6 +214,7 @@ func (d *DB) SSHKeys() ([]SSHKey, error) {
 	if err := d.db.Find(&sshKeys).Error; err != nil {
 		return nil, err
 	}
+
 	return sshKeys, nil
 }
 
@@ -250,12 +251,11 @@ func (d *DB) SSHKeyByFingerprint(fingerprint string) (*SSHKey, error) {
 // SSHKeyByUsername returns an SSH key associated with a given username from the database.
 func (d *DB) SSHKeyByUsername(username string) (*SSHKey, error) {
 	var sshKey SSHKey
-	err := d.db.Table("ssh_keys").
+	if err := d.db.Table("ssh_keys").
 		Select("ssh_keys.user_id, ssh_keys.public_key, ssh_keys.fingerprint").
 		Joins("JOIN users ON users.id = ssh_keys.user_id").
 		Where("users.username = ?", username).
-		First(&sshKey).Error
-	if err != nil {
+		First(&sshKey).Error; err != nil {
 		return nil, err
 	}
 
@@ -284,7 +284,7 @@ func (d *DB) NewContainer(container *Container) error {
 // Containers returns a list of all containers in the database.
 func (d *DB) Containers() ([]Container, error) {
 	var containers []Container
-	if err := d.db.Find(&containers).Error; err != nil {
+	if err := d.db.Preload(clause.Associations).Find(&containers).Error; err != nil {
 		return nil, err
 	}
 	return containers, nil
@@ -293,7 +293,7 @@ func (d *DB) Containers() ([]Container, error) {
 // ContainerByName returns a container by its name from the database.
 func (d *DB) ContainerByName(name string) (*Container, error) {
 	var container Container
-	if err := d.db.Table("containers").Find(&container, name).Error; err != nil {
+	if err := d.db.Preload(clause.Associations).Find(&container, name).Error; err != nil {
 		return nil, err
 	}
 
@@ -303,7 +303,7 @@ func (d *DB) ContainerByName(name string) (*Container, error) {
 // ContainerByID returns a container by its ID from the database.
 func (d *DB) ContainerByID(id int) (*Container, error) {
 	var container Container
-	if err := d.db.Table("containers").Find(&container, id).Error; err != nil {
+	if err := d.db.Preload(clause.Associations).Find(&container, id).Error; err != nil {
 		return nil, err
 	}
 

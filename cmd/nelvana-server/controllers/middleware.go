@@ -2,7 +2,6 @@ package controllers
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -65,7 +64,6 @@ func (t *TokenAuth) Authenticate(next http.HandlerFunc) http.HandlerFunc {
 // authenticateWithTokenAuth compares the given token with the request token.
 func (t *TokenAuth) authenticateWithTokenAuth(r *http.Request) error {
 	token := r.Header.Get(defaultAuthHeaderField)
-	fmt.Println("XXX - Token:", token)
 
 	if token == "" {
 		return errors.New("invalid authorization header")
@@ -75,7 +73,6 @@ func (t *TokenAuth) authenticateWithTokenAuth(r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("XXX - User: %+v\n", user)
 
 	if user.ID == 0 || user.Token != token {
 		return errors.New("invalid credentials")
