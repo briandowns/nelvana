@@ -1,12 +1,7 @@
 package cmd
 
 import (
-	"crypto/rand"
-	"encoding/hex"
-	"errors"
-	"fmt"
 	"net/http"
-	"os"
 
 	"github.com/spf13/cobra"
 )
@@ -30,17 +25,8 @@ type userAddReq struct {
 	Token    string `json:"token"`
 }
 
-func newToken() (string, error) {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
-	}
-
-	return hex.EncodeToString(b), nil
-}
-
 func userAddCmd() *cobra.Command {
-	var role, status, token string
+	var role string
 
 	cmd := &cobra.Command{
 		Use:     "add <username>",
@@ -50,33 +36,19 @@ func userAddCmd() *cobra.Command {
 user; if --user-token is not given a random one is generated and printed to
 stderr. It cannot be retrieved later, so store it.`,
 		Example: `  nelvanactl user add alice --role admin
-  nelvanactl user add bob --role user --user-token "$BOB_TOKEN"`,
+  nelvanactl user add bob --role user --user-token "$NELVANA_TOKEN"`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			if role == "" {
-				return errors.New("--role is required")
-			}
-
-			generated := false
-			if token == "" {
-				t, err := newToken()
-				if err != nil {
-					return err
-				}
-				token, generated = t, true
-			}
-
 			c, err := newClient(true)
 			if err != nil {
 				return err
 			}
 
-			data, err := c.do(http.MethodPost, userRes.path, &userAddReq{
+			uar := userAddReq{
 				Username: args[0],
 				Role:     role,
-				Status:   status,
-				Token:    token,
-			})
+			}
+			data, err := c.do(http.MethodPost, userRes.path, &uar)
 			if err != nil {
 				return err
 			}
@@ -85,18 +57,13 @@ stderr. It cannot be retrieved later, so store it.`,
 				return err
 			}
 
-			if generated {
-				fmt.Fprintf(os.Stderr, "generated token: %s\n", token)
-			}
-
 			return nil
 		},
 	}
 
 	f := cmd.Flags()
-	f.StringVar(&role, "role", "", "role name (required)")
-	f.StringVar(&status, "status", "", "user status")
-	f.StringVar(&token, "user-token", "", "API token for the new user")
+	f.StringVarP(&role, "role", "r", "", "role name (required)")
+	_ = cmd.MarkFlagRequired("role")
 
 	return cmd
 }

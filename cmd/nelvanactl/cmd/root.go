@@ -13,10 +13,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Set at build time:
-//
-//	P=github.com/briandowns/nelvana/cmd/nelvanactl/cmd
-//	go build -ldflags "-X $P.version=1.0.0 -X $P.gitSHA=$(git rev-parse --short HEAD)"
 var (
 	version = "dev"
 	gitSHA  = "unknown"
@@ -58,10 +54,8 @@ type bodyOpts struct {
 }
 
 func (b *bodyOpts) register(cmd *cobra.Command) {
-	cmd.Flags().StringArrayVar(&b.sets, "set", nil,
-		"field=value (string) or field:=json (bool, number, ...); repeatable")
-	cmd.Flags().StringVarP(&b.file, "file", "f", "",
-		"read the JSON body from a file, or - for stdin")
+	cmd.Flags().StringArrayVar(&b.sets, "set", nil, "field=value (string) or field:=json (bool, number, ...); repeatable")
+	cmd.Flags().StringVarP(&b.file, "file", "f", "", "read the JSON body from a file, or - for stdin")
 }
 
 // build merges the file body with any --set values. --set wins.
@@ -124,18 +118,12 @@ var errEmptyBody = errors.New("nothing to send: use --set or --file")
 
 func init() {
 	pf := rootCmd.PersistentFlags()
-	pf.StringVarP(&global.server, "server", "s", "",
-		"API server URL (env "+envServer+")")
-	pf.StringVarP(&global.token, "token", "t", "",
-		"API token (env "+envToken+")")
-	pf.StringVar(&global.caCert, "ca-cert", "",
-		"CA certificate (PEM) to trust (env "+envCACert+")")
-	pf.BoolVarP(&global.insecure, "insecure", "k", false,
-		"skip TLS certificate verification")
-	pf.StringVarP(&global.output, "output", "o", "table",
-		"output format: table or json")
-	pf.DurationVar(&global.timeout, "timeout", 30*time.Second,
-		"request timeout")
+	pf.StringVarP(&global.server, "server", "s", "", "API server URL (env "+envServer+")")
+	pf.StringVarP(&global.token, "token", "t", "", "API token (env "+envToken+")")
+	pf.StringVar(&global.caCert, "ca-cert", "", "CA certificate (PEM) to trust (env "+envCACert+")")
+	pf.BoolVarP(&global.insecure, "insecure", "k", false, "skip TLS certificate verification")
+	pf.StringVarP(&global.output, "output", "o", "table", "output format: table or json")
+	pf.DurationVar(&global.timeout, "timeout", 30*time.Second, "request timeout")
 }
 
 // Execute runs the root command and exits non-zero on failure.

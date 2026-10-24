@@ -182,9 +182,10 @@ func (d *DB) UserRole(roleID uint) (*User, error) {
 // UserByToken returns a user by their token from the database, preloading their associated roles and SSH keys.
 func (d *DB) UserByToken(token string) (*User, error) {
 	var user User
-	if err := d.db.Preload(clause.Associations).Find(&user, "token = ?", token).Error; err != nil {
+	if err := d.db.Preload(clause.Associations).Where("token = ?", token).First(&user).Error; err != nil {
 		return nil, err
 	}
+
 	return &user, nil
 }
 

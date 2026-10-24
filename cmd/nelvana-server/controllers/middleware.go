@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -64,19 +65,26 @@ func (t *TokenAuth) Authenticate(next http.HandlerFunc) http.HandlerFunc {
 // authenticateWithTokenAuth compares the given token with the request token.
 func (t *TokenAuth) authenticateWithTokenAuth(r *http.Request) error {
 	token := r.Header.Get(defaultAuthHeaderField)
+	fmt.Println("XXX - Token:", token)
 
 	if token == "" {
 		return errors.New("invalid authorization header")
 	}
 
-	// b := sha256.Sum256([]byte(token))
-	if _, err := t.db.UserByToken(token); err != nil {
+	user, err := t.db.UserByToken(token)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("XXX - User: %+v\n", user)
+
+	if user.ID == 0 || user.Token != token {
 		return errors.New("invalid credentials")
 	}
 
 	return nil
 }
 
+// RBAC contains the roles and permissions for role-based access control.
 type RBAC struct {
 	conf  *config.Config
 	db    *database.DB
@@ -104,7 +112,6 @@ func (r *RBAC) authorize(req *http.Request) error {
 		return errors.New("invalid authorization header")
 	}
 
-	//b := sha256.Sum256([]byte(token))
 	user, err := r.db.UserByToken(token)
 	if err != nil {
 		return errors.New("invalid credentials")
@@ -122,7 +129,6 @@ func (r *RBAC) authorize(req *http.Request) error {
 type statusWriter struct {
 	http.ResponseWriter
 	status int
-	length int
 }
 
 // WithLogging provides a middleware that logs the initial request

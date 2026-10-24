@@ -21,15 +21,8 @@ func (c *Controller) keyHandlerPost() http.HandlerFunc {
 			return
 		}
 
-		username := mux.Vars(r)["username"]
-		if username == "" {
-			c.log.Error("failed to get key", zap.Error(errors.New("empty username provided")))
-			http.Error(w, "", http.StatusBadRequest)
-			return
-		}
-
 		// make sure that key does not already exist
-		key, err := c.db.SSHKeyByUsername(username)
+		key, err := c.db.SSHKeyByFingerprint(nkr.Fingerprint)
 		if err != nil {
 			if !errors.Is(err, database.ErrRecordNotFound) {
 				c.log.Error(err.Error())
@@ -39,17 +32,30 @@ func (c *Controller) keyHandlerPost() http.HandlerFunc {
 		}
 
 		if key == nil {
-			c.log.Error(errUserAlreadyExists.Error())
-			http.Error(w, errUserAlreadyExists.Error(), http.StatusConflict)
+			c.log.Error(errKeyAlreadyExists.Error())
+			http.Error(w, errKeyAlreadyExists.Error(), http.StatusConflict)
+			return
+		}
+
+		token := r.Header.Get("X-Nelvana-Token")
+		fmt.Println("Token: ", token)
+		user, err := c.db.UserByToken(token)
+		if err != nil {
+			c.log.Error(err.Error())
+			http.Error(w, "", http.StatusInternalServerError)
+			return
+		}
+		if user.ID == 0 {
+			c.log.Error("user now found")
+			http.Error(w, "user not found", http.StatusNotFound)
 			return
 		}
 
 		newSSHKey := database.SSHKey{
 			PublicKey:   nkr.PublicKey,
 			Fingerprint: nkr.Fingerprint,
-			UserID:      key.UserID,
+			UserID:      user.ID,
 		}
-
 		if err := c.db.NewSSHKey(&newSSHKey); err != nil {
 			c.log.Error(err.Error())
 			http.Error(w, "", http.StatusInternalServerError)

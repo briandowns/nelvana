@@ -20,7 +20,10 @@ type userAddReq struct {
 	Token    string `json:"token"`
 }
 
-var errUserAlreadyExists = errors.New("user already exists")
+var (
+	errUserAlreadyExists = errors.New("user already exists")
+	errKeyAlreadyExists  = errors.New("key already exists")
+)
 
 func (c *Controller) userHandlerPost() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -63,8 +66,8 @@ func (c *Controller) userHandlerPost() http.HandlerFunc {
 		newUser := database.User{
 			Username: uar.Username,
 			RoleID:   uint(role.ID),
-			Token:    uar.Token,
 		}
+		newUser.GenerateToken()
 
 		if err := c.db.NewUser(&newUser); err != nil {
 			c.log.Error(err.Error())

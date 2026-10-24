@@ -1,7 +1,7 @@
 package database
 
 import (
-	"crypto/sha256"
+	"crypto/rand"
 	"time"
 
 	"gorm.io/gorm"
@@ -14,9 +14,9 @@ type User struct {
 	Email        string `json:"email" gorm:"column:email"`
 	FirstName    string `json:"first_name" gorm:"column:first_name"`
 	LastName     string `json:"last_name" gorm:"column:last_name"`
-	Token        string `json:"-" gorm:"column:token"`
+	Token        string `json:"token" gorm:"column:token;unique;not null"`
 	PasswordHash string `json:"-" gorm:"column:password"`
-	RoleID       uint   `json:"-" gorm:"column:role_id"`
+	RoleID       uint   `json:"role_id" gorm:"column:role_id"`
 	Role         Role   `json:"-" gorm:"foreignKey:RoleID;constraint:OnDelete:CASCADE"`
 }
 
@@ -30,8 +30,8 @@ type Role struct {
 // SSHKey represents an SSH key associated with a user.
 type SSHKey struct {
 	gorm.Model
-	PublicKey   string `json:"public_key" gorm:"column:public_key"`
-	Fingerprint string `json:"fingerprint" gorm:"column:fingerprint"`
+	PublicKey   string `json:"public_key" gorm:"column:public_key;uniqueIndex:idx_group_pubkey_fing"`
+	Fingerprint string `json:"fingerprint" gorm:"column:fingerprint;uniqueIndex:idx_group_pubkey_fing"`
 	UserID      uint   `json:"user_id" gorm:"column:user_id;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 }
 
@@ -59,7 +59,7 @@ type Container struct {
 	Image         *Image    `json:"-" gorm:"foreignKey:ImageID;constraint:OnDelete:CASCADE"`
 }
 
-// SetAPIKey generates a SHA-256 hash of the user's token.
-func (u *User) SetAPIKey() [32]byte {
-	return sha256.Sum256([]byte(u.Token))
+// GenerateToken generates a random token for the user and assigns it to the Token field.
+func (u *User) GenerateToken() {
+	u.Token = rand.Text()
 }

@@ -16,6 +16,8 @@ import (
 // authHeader matches defaultAuthHeaderField in the server middleware.
 const authHeader = "X-Nelvana-Token"
 
+var userAgent = "nelvanactl/" + version + " (" + gitSHA + ")"
+
 // API paths, mirroring the server's controllers package.
 const (
 	basePath  = "/api/v1"
@@ -64,8 +66,7 @@ func (e *apiError) Error() string {
 // true a token is required.
 func newClient(auth bool) (*client, error) {
 	if auth && global.token == "" {
-		return nil, errors.New("no token: use --token, " + envToken +
-			" or `nelvanactl configure`")
+		return nil, errors.New("no token: use --token, " + envToken + " or `nelvanactl configure`")
 	}
 
 	tr := http.DefaultTransport.(*http.Transport).Clone()
@@ -92,7 +93,10 @@ func newClient(auth bool) (*client, error) {
 	}
 
 	return &client{
-		hc:     &http.Client{Transport: tr, Timeout: global.timeout},
+		hc: &http.Client{
+			Transport: tr,
+			Timeout:   global.timeout,
+		},
 		server: strings.TrimRight(global.server, "/"),
 		token:  global.token,
 	}, nil
@@ -115,6 +119,7 @@ func (c *client) do(method, path string, body any) ([]byte, error) {
 		return nil, err
 	}
 
+	req.Header.Set("User-Agent", userAgent)
 	req.Header.Set("Accept", "application/json")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")

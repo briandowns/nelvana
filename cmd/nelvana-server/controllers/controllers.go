@@ -91,22 +91,22 @@ func (c *Controller) addHandlers() (*mux.Router, error) {
 	router.NotFoundHandler = http.NotFoundHandler()
 
 	// user handlers
-	router.HandleFunc(userPath+"/{username}", cmAuth(c.userHandlerGet())).Methods(http.MethodGet)
-	router.HandleFunc(userPath+"/{username}", cmAuth(c.userHandlerDelete())).Methods(http.MethodDelete)
-	router.HandleFunc(userPath+"/{username}", cmAuth(c.userHandlerPatch())).Methods(http.MethodPatch)
-	router.HandleFunc(userPath, cmAuth(c.userHandlerPost())).Methods(http.MethodPost)
+	router.HandleFunc(userPath+"/{username}", adminAuth(c.userHandlerGet())).Methods(http.MethodGet)
+	router.HandleFunc(userPath+"/{username}", adminAuth(c.userHandlerDelete())).Methods(http.MethodDelete)
+	router.HandleFunc(userPath+"/{username}", adminAuth(c.userHandlerPatch())).Methods(http.MethodPatch)
+	router.HandleFunc(userPath, adminAuth(c.userHandlerPost())).Methods(http.MethodPost)
 
 	// users handlers
-	router.HandleFunc(usersPath, cmAuth(c.usersHandler())).Methods(http.MethodGet)
+	router.HandleFunc(usersPath, adminAuth(c.usersHandler())).Methods(http.MethodGet)
 
 	// role handlers
-	router.HandleFunc(rolePath+"/{name}", cmAuth(c.roleHandlerGet())).Methods(http.MethodGet)
+	router.HandleFunc(rolePath+"/{name}", adminAuth(c.roleHandlerGet())).Methods(http.MethodGet)
 	router.HandleFunc(rolePath+"/{name}", adminAuth(c.roleHandlerDelete())).Methods(http.MethodDelete)
 	router.HandleFunc(rolePath+"/{name}", adminAuth(c.roleHandlerPatch())).Methods(http.MethodPatch)
 	router.HandleFunc(rolePath, adminAuth(c.roleHandlerPost())).Methods(http.MethodPost)
 
 	// roles handlers
-	router.HandleFunc(rolesPath, cmAuth(c.rolesHandler())).Methods(http.MethodGet)
+	router.HandleFunc(rolesPath, adminAuth(c.rolesHandler())).Methods(http.MethodGet)
 
 	// image handlers
 	router.HandleFunc(imagePath+"/{name}", cmAuth(c.imageHandlerGet())).Methods(http.MethodGet)

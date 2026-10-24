@@ -38,11 +38,14 @@ INSERT INTO roles (name, description) VALUES ('admin', 'Administrator role with 
 INSERT INTO roles (name, description) VALUES ('user', 'Regular user role with limited access');
 
 -- New Users
-INSERT INTO users (username, email, first_name, last_name, password, role_id)
-VALUES ('bdowns', 'brian.downs@gmail.com', 'Brian', 'Downs', 'asdf1234', 1);
+INSERT INTO users (username, email, first_name, last_name, token, role_id)
+VALUES ('admin', 'admin@nelvana.skyisland.io', 'admin', 'admin', 'admin', 1);
 
-INSERT INTO users (username, email, first_name, last_name, password, role_id)
-VALUES ('jchohen', 'calmcacti@gmail.com', 'Jessica', 'Cohen', 'asdf1234', 2);
+INSERT INTO users (username, email, first_name, last_name, token, role_id)
+VALUES ('bdowns', 'brian.downs@gmail.com', 'Brian', 'Downs', 'asdf1234', 2);
+
+INSERT INTO users (username, email, first_name, last_name, token, role_id)
+VALUES ('jchohen', 'calmcacti@gmail.com', 'Jessica', 'Cohen', 'qwerty1234', 2);
 
 -- New Images
 INSERT INTO images (name, version, linux) VALUES ('ghcr.io/freebsd/freebsd-runtime', '14.2', 0);

@@ -1,14 +1,11 @@
 package cmd
 
 import (
-	"errors"
-	"fmt"
 	"net/http"
 	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
-	"golang.org/x/crypto/ssh"
 )
 
 // The key endpoints are addressed by numeric ID and the API has no
@@ -32,36 +29,20 @@ type keyAddReq struct {
 }
 
 func keyAddCmd() *cobra.Command {
-	var file, pub string
+	var fingerprint string
+	var keyPath string
 
 	cmd := &cobra.Command{
 		Use:     "add",
 		Aliases: []string{"create"},
 		Short:   "Register an SSH public key",
-		Long: `Register an SSH public key. The SHA256 fingerprint is
-computed locally from the key.`,
-		Example: `  nelvanactl key add --file ~/.ssh/id_ed25519.pub
-  nelvanactl key add --public-key "ssh-ed25519 AAAA... me@host"`,
-		Args: cobra.NoArgs,
+		Long:    `Register an SSH public key.`,
+		Example: `  nelvanactl key add --path ~/.ssh/id_ed25519.pub --fingerprint SHA256:...`,
+		Args:    cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			switch {
-			case file != "" && pub != "":
-				return errors.New("use only one of --file, --public-key")
-			case file == "" && pub == "":
-				return errors.New("one of --file, --public-key is required")
-			case file != "":
-				b, err := os.ReadFile(file)
-				if err != nil {
-					return err
-				}
-				pub = string(b)
-			}
-
-			pub = strings.TrimSpace(pub)
-
-			k, _, _, _, err := ssh.ParseAuthorizedKey([]byte(pub))
+			b, err := os.ReadFile(keyPath)
 			if err != nil {
-				return fmt.Errorf("invalid public key: %w", err)
+				return err
 			}
 
 			c, err := newClient(true)
@@ -69,21 +50,23 @@ computed locally from the key.`,
 				return err
 			}
 
-			data, err := c.do(http.MethodPost, keyRes.path, &keyAddReq{
-				PublicKey:   pub,
-				Fingerprint: ssh.FingerprintSHA256(k),
-			})
-			if err != nil {
+			kar := keyAddReq{
+				PublicKey:   strings.TrimSpace(string(b)),
+				Fingerprint: fingerprint,
+			}
+			if _, err := c.do(http.MethodPost, keyRes.path, &kar); err != nil {
 				return err
 			}
 
-			return printResponse(data, keyRes.cols...)
+			return nil
 		},
 	}
 
 	f := cmd.Flags()
-	f.StringVarP(&file, "file", "f", "", "path to a .pub file")
-	f.StringVar(&pub, "public-key", "", "public key in authorized_keys format")
+	f.StringVarP(&fingerprint, "fingerprint", "f", "", "key fingerprint (SHA256)")
+	f.StringVarP(&keyPath, "path", "p", "", "public key path")
+	_ = cmd.MarkFlagRequired("fingerprint")
+	_ = cmd.MarkFlagRequired("path")
 
 	return cmd
 }
