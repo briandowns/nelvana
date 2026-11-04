@@ -37,6 +37,12 @@
 
 typedef struct {
     uint64_t id;
+    char *name;
+    char *description;
+} role_t;
+
+typedef struct {
+    uint64_t id;
     char *username;
     char *email;
     char *first_name;
@@ -88,7 +94,25 @@ uint8_t
 db_user_delete(const uint64_t id);
 
 void
-db_user_free(user_t *user);
+db_role_free(role_t *role);
+
+uint8_t
+db_role_add(role_t *role);
+
+void
+db_roles_free(role_t *roles, size_t count);
+
+role_t*
+db_roles_all(size_t *count);
+
+role_t*
+db_role_get_by_id(const uint64_t id);
+
+uint8_t
+db_role_list(void);
+
+uint8_t
+db_role_delete(const uint64_t id);
 
 uint8_t
 db_key_add(const char *username, const char *public_key,

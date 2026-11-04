@@ -369,6 +369,220 @@ db_user_delete(const uint64_t id)
     return 0;
 }
 
+
+// roles
+
+uint8_t
+db_role_add(role_t *role)
+{
+    if (role == NULL) {
+        return 1;
+    }
+
+    const char *sql =
+        "INSERT INTO roles (name, description) "
+        "VALUES (?, ?);";
+
+    sqlite3_stmt *stmt;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+        fprintf(stderr, "error: user_create: %s\n", sqlite3_errmsg(db));
+        return 1;
+    }
+
+    sqlite3_bind_text(stmt, 1, role->name, -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 2, role->description, -1, SQLITE_STATIC);
+
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        fprintf(stderr, "error: user_create: %s\n", sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return 1;
+    }
+
+    sqlite3_int64 last_id = sqlite3_last_insert_rowid(db);
+    role->id = (uint64_t)last_id;
+
+    sqlite3_finalize(stmt);
+
+    return 0;
+}
+
+static void
+role_from_row(sqlite3_stmt *stmt, role_t *out_role)
+{
+    out_role->id = (uint64_t)sqlite3_column_int64(stmt, 0);
+    out_role->name = col_dup(stmt, 1);
+    out_role->description = col_dup(stmt, 2);
+}
+
+void
+db_role_free(role_t *role)
+{
+    if (role == NULL) {
+        return;
+    }
+
+    free(role->name);
+    free(role->description);
+    free(role);
+}
+
+void
+db_roles_free(role_t *roles, size_t count)
+{
+    if (roles == NULL || count < 0) {
+        return;
+    }
+
+    for (size_t i = 0; i < count; i++) {
+        db_role_free(&roles[i]);
+    }
+
+    free(roles);
+}
+
+role_t*
+db_roles_all(size_t *count)
+{
+    if (count == NULL) {
+        return NULL;
+    }
+    *count = 0;
+
+    const char *sql =
+        "SELECT id, username, email, first_name, last_name, password "
+        "FROM users ORDER BY id;";
+
+    sqlite3_stmt *stmt = NULL;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+        fprintf(stderr, "error: db_users_all: %s\n", sqlite3_errmsg(db));
+        return NULL;
+    }
+
+    size_t cap = 8;
+    size_t n = 0;
+
+    user_t *users = calloc(cap, sizeof(user_t));
+    if (users == NULL) {
+        sqlite3_finalize(stmt);
+        return NULL;
+    }
+
+    int rc;
+    while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+        if (n == cap) {
+            size_t ncap = cap * 2;
+            user_t *tmp = realloc(users, ncap * sizeof(user_t));
+            if (tmp == NULL) {
+                goto CLEANUP;
+            }
+            users = tmp;
+            memset(users + cap, 0, (ncap - cap) * sizeof(user_t));
+            cap = ncap;
+        }
+
+        user_from_row(stmt, &users[n]);
+        n++;
+    }
+
+    if (rc != SQLITE_DONE) {
+        fprintf(stderr, "error: db_users_all: %s\n", sqlite3_errmsg(db));
+        goto CLEANUP;
+    }
+
+    sqlite3_finalize(stmt);
+    *count = n;
+
+    return users;
+
+CLEANUP:
+    sqlite3_finalize(stmt);
+    db_users_free(users, n);
+
+    return NULL;
+}
+
+user_t*
+db_user_get_by_id(const uint64_t id)
+{
+    const char *sql = "SELECT id, username, email, first_name, last_name, password "
+        "FROM users WHERE id = ?";
+
+    sqlite3_stmt *stmt;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+        fprintf(stderr, "user_get: %s\n", sqlite3_errmsg(db));
+        return NULL;
+    }
+
+    sqlite3_bind_int64(stmt, 1, id);
+
+    if (sqlite3_step(stmt) != SQLITE_ROW) {
+        sqlite3_finalize(stmt);
+        return NULL;
+    }
+
+    user_t *user = calloc(1, sizeof(user_t));
+    if (user == NULL) {
+        sqlite3_finalize(stmt);
+        return NULL;
+    }
+    user_from_row(stmt, user); 
+
+    sqlite3_finalize(stmt);
+
+    return user;
+}
+
+uint8_t
+db_user_update_key(const user_t *user, const char *ssh_key)
+{
+    const char *sql =
+        "UPDATE ssh_keys SET public_key = ? WHERE id = ?;";
+
+    sqlite3_stmt *stmt;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+        fprintf(stderr, "error: user_update: %s\n", sqlite3_errmsg(db));
+        return 1;
+    }
+
+    sqlite3_bind_text(stmt, 1, ssh_key, -1, SQLITE_STATIC);
+    sqlite3_bind_int64(stmt, 2, user->id);
+
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        fprintf(stderr, "error: user_update: %s\n", sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return 1;
+    }
+
+    sqlite3_finalize(stmt);
+
+    return 0;
+}
+
+uint8_t
+db_user_delete(const uint64_t id)
+{
+    const char *del_user_sql = "DELETE FROM users WHERE id = ?;";
+
+    sqlite3_stmt *stmt;
+    sqlite3_step(stmt);
+
+    if (sqlite3_prepare_v2(db, del_user_sql, -1, &stmt, NULL) != SQLITE_OK) {
+        fprintf(stderr, "error: db_user_delete: %s\n", sqlite3_errmsg(db));
+        return 1;
+    }
+
+    sqlite3_bind_int64(stmt, 1, id);
+
+    if (sqlite3_step(stmt) != SQLITE_DONE) {
+        fprintf(stderr, "error: db_user_delete: %s\n", sqlite3_errmsg(db));
+        sqlite3_finalize(stmt);
+        return 1;
+    }
+
+    sqlite3_finalize(stmt);
+
+    return 0;
+}
 static void
 key_from_row(sqlite3_stmt *stmt, ssh_key_t *out_key)
 {

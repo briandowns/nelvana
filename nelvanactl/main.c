@@ -63,8 +63,9 @@ struct resp_buffer {
     size_t size;
 };
 
-static const char *server;
-static const char *token;
+static const char *server = NULL;
+static const char *token = NULL;
+static const char *ca_cert = NULL;
 
 static size_t
 write_callback(void *contents, size_t size, size_t nmemb, void *user_data)
@@ -176,7 +177,7 @@ free_http_response(http_resp *resp)
 }
 
 static uint8_t
-base_flag_config(rattler_cmd *cmd)
+base_flag_config()
 {
     server = getenv("NELVANA_SERVER");
     if (server == NULL || strlen(server) == 0) {
@@ -184,9 +185,15 @@ base_flag_config(rattler_cmd *cmd)
         return 1;
     }
 
-    server = getenv("NELVANA_TOKEN");
+    token = getenv("NELVANA_TOKEN");
     if (server == NULL || strlen(server) == 0) {
         fprintf(stderr, "error: NELVANA_TOKEN env var not set\n");
+        return 1;
+    }
+
+    ca_cert = getenv("NELVANA_CA_CERT");
+    if (server == NULL || strlen(server) == 0) {
+        fprintf(stderr, "error: NELVANA_CA_CERT env var not set\n");
         return 1;
     }
 
@@ -253,7 +260,7 @@ post_json(const char *url, const char *body)
 static void
 user_add_cmd(rattler_cmd *cmd, int argc, char **argv)
 {
-    if (base_flag_config(cmd) != 0) {
+    if (base_flag_config() != 0) {
         return;
     }
 
@@ -312,7 +319,7 @@ user_del_cmd(rattler_cmd *cmd, int argc, char **argv)
         return;
     }
 
-    if (base_flag_config(cmd) != 0) {
+    if (base_flag_config() != 0) {
         return;
     }
 
@@ -331,12 +338,8 @@ user_del_cmd(rattler_cmd *cmd, int argc, char **argv)
 static void
 list_cmd(rattler_cmd *cmd, int argc, char **argv)
 {
-    if (argc < 1) {
-        fprintf(stderr, "error: missing subcommand\n");
-        return;
-    }
-
-    if (base_flag_config(cmd) != 0) {
+    if (base_flag_config() != 0) {
+        printf("XXX\n");
         return;
     }
 
@@ -403,7 +406,22 @@ list_cmd(rattler_cmd *cmd, int argc, char **argv)
 
         return;
     } else if (strcmp(list_item, "key") == 0) {
+        return;
     } else if (strcmp(list_item, "keys") == 0) {
+        if (base_flag_config() != 0) {
+            return;
+        }
+
+        return;
+    } else if (strcmp(list_item, "role") == 0) {
+        if (base_flag_config() != 0) {
+            return;
+        }
+        return;
+    } else if (strcmp(list_item, "roles") == 0) {
+        if (base_flag_config() != 0) {
+            return;
+        }
         return;
     } else {
         fprintf(stderr, "error: unknown resource\n");
@@ -411,19 +429,23 @@ list_cmd(rattler_cmd *cmd, int argc, char **argv)
     }
 }
 
+
 int
 main(int argc, char **argv)
 {
     curl_global_init(CURL_GLOBAL_DEFAULT);
 
-    rattler_cmd *root = rattler_new_command(
+   rattler_cmd *root = rattler_new_command(
         "nelvanactl [command]", "Nelvana Client CLI", "");
     rattler_set_version(root, STR(nelvanactl_version));
     rattler_persistent_bool(root, "verbose", 'v', false, "verbose output");
 
     rattler_cmd *add = rattler_new_command(
         "add [flags] [user]", "Add a resource",
-        "Add a resource.");
+        "Add a resource.\n"
+        "\tuser: Add a user.\n"
+        "\tkey: Add a key to a user\n"
+        "\troles: Add a new role\n");
     add->cmd = user_add_cmd;
     rattler_flags_string(add, "username", 'u', "", "Username");
     rattler_flags_string(add, "email", 'e', "", "Email");
@@ -449,7 +471,7 @@ main(int argc, char **argv)
     list->cmd = list_cmd;
     rattler_add_alias(list, "ls");
     rattler_set_args(list, 1, 1);
-    rattler_flags_string(list, "user-id", 'u', "", "User ID");
+    rattler_flags_string(list, "uid", 'u', "", "User ID");
     rattler_flags_string(list, "username", 'n', "", "Username");
     rattler_flags_string(list, "format", 'f', "table",
         "Format output (json, yaml, table (default))");
@@ -459,7 +481,6 @@ main(int argc, char **argv)
     rattler_add_command(root, list);
 
     if (rattler_execute(root, argc, argv) != 0) {
-        fprintf(stderr, "error: exec failed\n");
         goto CLEANUP;
         return 1;
     }

@@ -31,6 +31,10 @@
 #define API_BASE "/api/v1"
 #define API_USER API_BASE "/user"
 #define API_USERS API_BASE "/users"
+#define API_ROLE API_BASE "/role"
+#define API_ROLES API_BASE "/roles"
+#define API_KEY API_BASE "/key"
+#define API_KEYS API_BASE "/keys"
 
 #define DEFAULT_KEY_SIZE 16384 // RSA max
 

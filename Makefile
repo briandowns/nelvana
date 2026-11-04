@@ -27,7 +27,7 @@ PREFIX = /usr/local
 MACOS_MANPAGE_LOC = /usr/share/man
 LINUX_MANPAGE_LOC = /usr/share/man/man1
 
-.PHONY  nelvana-keys
+.PHONY: nelvana-keys
 nelvana-keys: $(BINDIR)
 	rm -f  $(BINDIR)/$(BINARY)-keys
 	$(CC) $(CFLAGS) nelvana-keys.c db.c -o $(BINDIR)/$(BINARY)-keys $(LDFLAGS)
@@ -41,6 +41,11 @@ nelvana-exec: $(BINDIR)
 nelvana-server: $(BINDIR)
 	rm -f  $(BINDIR)/$(BINARY)-server
 	$(CC) $(CFLAGS) nelvana-server.c db.c -o $(BINDIR)/$(BINARY)-server $(LDFLAGS)
+
+.PHONY: nelvanactl
+nelvanactl: $(BINDIR)
+	rm -f  $(BINDIR)/$(BINARYCTL)
+	make -C $@
 
 $(BINDIR):
 	mkdir -p $(BINDIR)
