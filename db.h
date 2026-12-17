@@ -79,6 +79,9 @@ uint8_t
 db_user_add(user_t *user);
 
 void
+db_user_free(user_t *user);
+
+void
 db_users_free(user_t *users, size_t count);
 
 user_t*
