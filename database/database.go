@@ -72,11 +72,11 @@ func New(config *config.Config) (*DB, error) {
 // statements.
 func (d *DB) migrate() error {
 	if err := d.db.AutoMigrate(
-		&User{},
-		&SSHKey{},
-		&Image{},
-		&Container{},
 		&Role{},
+		&User{},
+		&Image{},
+		&SSHKey{},
+		&Container{},
 	); err != nil {
 		return err
 	}
@@ -333,7 +333,7 @@ func (d *DB) ContainersByUserID(userID uint) ([]Container, error) {
 
 func (d *DB) ContainerBySSHKeyID(keyID uint) (*Container, error) {
 	var c Container
-	if err := d.db.Where("ssh_key_id = ?", keyID).First(&c).Error; err != nil {
+	if err := d.db.Preload(clause.Associations).Where("ssh_key_id = ?", keyID).First(&c).Error; err != nil {
 		return nil, err
 	}
 	return &c, nil

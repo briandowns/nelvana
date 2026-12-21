@@ -11,6 +11,7 @@ import (
 
 	"github.com/briandowns/nelvana/config"
 	"github.com/briandowns/nelvana/database"
+	"github.com/google/uuid"
 )
 
 const usage = `version: %s, git: %s
@@ -27,6 +28,23 @@ var (
 	version string
 	gitSHA  string
 )
+
+// buildExecCommand constructs the command to run the container using podman.
+func buildExecCommand(container *database.Container) []string {
+	id := uuid.New()
+
+	cmd := []string{
+		"/usr/local/bin/sudo", "/usr/local/bin/podman", "run",
+		"--rm", "--interactive", "--tty",
+		"--name=" + id.String(),
+	}
+
+	if container.Image.Linux {
+		cmd = append(cmd, "--os=linux")
+	}
+
+	return append(cmd, container.Image.Name, container.ExecPath)
+}
 
 func main() {
 	signalsChan := make(chan os.Signal, 1)
@@ -79,14 +97,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	argv := []string{
-		"/usr/local/bin/sudo", "/usr/local/bin/podman", "run",
-		"--rm", "--interactive", "--tty",
-		// "--name", name,   // when reattach is implemented
-		container.Image.Name, "/bin/sh",
-	}
+	cmd := buildExecCommand(container)
 
-	if err := syscall.Exec(argv[0], argv, os.Environ()); err != nil {
+	if err := syscall.Exec(cmd[0], cmd, os.Environ()); err != nil {
 		fmt.Fprintf(os.Stderr, "error: failed to exec podman: %v\n", err)
 		os.Exit(1)
 	}
