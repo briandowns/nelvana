@@ -331,12 +331,19 @@ func (d *DB) ContainersByUserID(userID uint) ([]Container, error) {
 	return containers, nil
 }
 
+// ContainerBySSHKeyID returns a container associated with a given SSH key ID from the database.
 func (d *DB) ContainerBySSHKeyID(keyID uint) (*Container, error) {
 	var c Container
 	if err := d.db.Preload(clause.Associations).Where("ssh_key_id = ?", keyID).First(&c).Error; err != nil {
 		return nil, err
 	}
 	return &c, nil
+}
+
+func (d *DB) ContainerUpdateActive(id uint, active bool) error {
+	return d.db.Transaction(func(tx *gorm.DB) error {
+		return tx.Exec("UPDATE container SET active = ? WHERE id = ?", active, id).Error
+	})
 }
 
 // ContainerUpdate

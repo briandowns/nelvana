@@ -104,5 +104,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	if err := db.ContainerUpdateActive(container.ID, true); err != nil {
+		fmt.Fprintf(os.Stderr, "error: failed to set container id: %v\n", err)
+		os.Exit(1)
+	}
+
 	os.Exit(0)
 }
