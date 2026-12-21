@@ -30,8 +30,42 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <uuid/uuid.h>
 
 #include "db.h"
+
+uint8_t
+build_exec_command(container_t *container, char *cmd[11][128])
+{
+    if (container == NULL || cmd == NULL) {
+        return 1;
+    }
+
+    uuid_t binuuid;
+    char uuid_str[37];
+    uuid_generate_random(binuuid);
+    uuid_unparse_lower(binuuid, uuid_str);
+ 
+    *cmd[0] = "/usr/local/bin/sudo";
+    *cmd[1] = "/usr/local/bin/podman";
+    *cmd[2] = "run";
+    *cmd[3] = "--rm";
+    *cmd[4] = "--interactive";
+    *cmd[5] = "--tty";
+    *cmd[6] = "--name";
+    *cmd[7] = uuid_str;
+
+    if (container->is) {
+        args[8] = "--os=linux";
+    }
+
+    args[9] = container->image_name;
+    args[10] = container->exec_path;
+    args[11] = NULL;
+
+    *cmd = args;
+    return 0;
+}
 
 int
 main(int argc, char **argv)
@@ -61,18 +95,13 @@ main(int argc, char **argv)
         return 1;
     }
 
-    char *args[] = {
-        "/usr/local/bin/sudo",
-        "/usr/local/bin/podman",
-        "run",
-        "--rm",
-        "--interactive", "--tty",
-        //"--name", container->name,
-        container->image,
-        container->exec_path, NULL
-    };
+    char cmd[11][128];
+    if (build_exec_command(container, &cmd) != 0) {
+        fprintf(stderr, "error: building exec command\n");
+        return 1;
+    }
  
-    execv(args[0], args);
+    execv(cmd[0], cmd);
     fprintf(stderr, "error: exec: %s\n", strerror(errno));
 
     return 1;

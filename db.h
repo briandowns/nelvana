@@ -37,36 +37,63 @@
 
 typedef struct {
     uint64_t id;
+    time_t created_at;
+    time_t updated_at;
+
     char *name;
     char *description;
 } role_t;
 
 typedef struct {
     uint64_t id;
+    time_t created_at;
+    time_t updated_at;
+
     char *username;
     char *email;
     char *first_name;
     char *last_name;
-    char *password;
+    char *token;
+    char *password_hash;
+    uint64_t role_id;
 } user_t;
 
 typedef struct {
     uint64_t id;
-    uint64_t user_id;
+    time_t created_at;
+    time_t updated_at;
+
     char public_key[DEFAULT_KEY_SIZE];
     char fingerprint[65];
+    uint64_t user_id;
 } ssh_key_t;
 
 typedef struct {
     uint64_t id;
-    uint64_t user_id;
+    time_t created_at;
+    time_t updated_at;
+
+    char name[256];
+    char version[64];
+    bool is_linux;
+} image_t;
+
+typedef struct {
+    uint64_t id;
+    time_t created_at;
+    time_t updated_at;
+
     char name[256];
     char exec_path[256];
     char container_id[64];
-    char image[256];
+    char image_name[256];
     bool persistent;
+    bool active;
     time_t last_started_at;
     time_t last_stopped_at;
+    uint64_t user_id;
+    uint64_t ssh_key_id;
+    uint64_t image_id;
 } container_t;
 
 uint8_t

@@ -63,13 +63,6 @@ INSERT INTO images (name, version, linux) VALUES ('docker.io/briandowns/freebsd-
 INSERT INTO images (name, version, linux) VALUES ('registry.suse.com/bci/bci-base', '16.0', 1);
 INSERT INTO images (name, version, linux) VALUES ('docker.io/library/golang', '1.26.5-alpine', 1);
 
--- New Containers
-INSERT INTO containers (ssh_key_id, name, image, exec_path, persistent)
-VALUES (1, 'bdowns-base-1', 'ghcr.io/freebsd/freebsd-runtime:15.1', '/bin/sh', 0);
-
-INSERT INTO containers (ssh_key_id, name, image, exec_path, persistent)
-VALUES (2, 'jchohen-base-1', 'ghcr.io/freebsd/freebsd-runtime:14.3', '/bin/sh', 0);
-
 -- New Keys
 INSERT INTO ssh_keys (user_id, public_key, fingerprint)
 VALUES (1, 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDSW+nhuQErdU3HXQhOZnTp+yup6NokeMEiPbvAHkxQXJS7b8wUK1amVCydfMMpFG/UGNA1E6i/1ZDZTidRH5WGcChBVhF1tSwa6/AqIh/4EjPn00nlJIm/tFWMMUfrfVVH35qaQjVMLWquwW9999b1Pl+32Sc5+mmTbi3LjxGRornscbuxTcC+ZjYGfDs0+fc2njW8bVRHwqRl88AnBo07IdlqWzbj3rxp2og+AC1CoDreyoG8dtbMiwawk2I2dL+VGMmp/fjQPc+rw1TRmsDbiIuwbMfQYhTNtI6L65XltZyYkPOf3okTHouco52w2Lfd1eLYmucOi0yWZoM2fxdi63TNkr7X/JV06SmnrfstyF/UqKXTSpbfEMk5YxpetgfHaCdYe9chrGPKeGg/9Wjx0JlQZ4xJzsOGQbrG2kNn8CeLWlSV3w3hmtr7E/JKaPE7wPcT807JPfzygMGNOMHI8zbt6Ky4ZkWSK0SmQR3qBUUEYlgQxxX6LQjzJ1yInBIv7itnBSZ/80O2ZijrXDD+kntyhfH/WBCoriH23aIvuEMGrQOUJLGX1wMP/Q0iNAy0nOhf3R7mkWATtmi41V+x2xUTQujT0HkR5DVBsWpGnVcw3Z6/Tcs3CZvE/KV1I/71+6Tnlbc7y74sRyUqiUJMYc01HelQY5ASTGp51Z7X6w== bdowns@wks01', 'SHA256:QgNYPCODXNubeSliEsXwcx3z3JrHC8rpmIWFDAxVEys');
@@ -79,4 +72,11 @@ VALUES (2, 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCppV+NhBMudZyiv/Sfr6mAcoaddXKE
 
 INSERT INTO ssh_keys (user_id, public_key, fingerprint)
 VALUES (1, 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCcoGvrNnP+KfwqMXoCuJfjI3Tgbbqbbm6sMeuQbUXs6ym7cc3tJRk01m1feUAPDUl0r9x/Wrd+vUde8mIFZm6oHxdhiqY+WC2w5pj42LaMoZ3UyLQFBW8nORllKofUI4TqbTy2jZsoUx/bscIZsZpR0RvOA+KYg4Kdq0tc5aDOQ3BpsmsnCvz5oyGC/nrP3MaMvZEy9ClwE43cb9ERHMlOFeEWPQ3uD6LgqC3HhTBil9CEX0/cKEDBKiYyUgx5R8CAfQVeNZjFSQHGm5CpKHjJiVgCGXUwMIZsHDXuN1IWPuO6IphHDO0ZUSPqfmzz0voy0Oxeek3VQXJVebTyC2onhXdUuha8/8wLt+G0JJtTZPnS3J3dX5uXIaCZdT2kfYiHsPXsfyi3GmLF/Iys/9ceyNIw6PtUIOU+DIYmLPmVUxut1G+vN+fb9t/AQ33HhCRieESwaacfjymYYLscw2+b21mDV01OVYhvkNIbuIdqcIyibi8Ah3sjqq8laBku4RU= bdowns@nlpt01', 'SHA256:zygYS5r+l6FcXxtuvJndGDMpwDp96nplyiZ0ofAyh8I');
+
+-- New Containers
+INSERT INTO containers (ssh_key_id, name, image_id, exec_path, persistent)
+VALUES (1, 'bdowns-base-1', 5, '/bin/sh', 0);
+
+INSERT INTO containers (ssh_key_id, name, image_id, exec_path, persistent)
+VALUES (2, 'jchohen-base-1', 3, '/bin/sh', 0);
 
