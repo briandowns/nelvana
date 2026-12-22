@@ -43,7 +43,9 @@ func buildExecCommand(container *database.Container) []string {
 		cmd = append(cmd, "--os=linux")
 	}
 
-	return append(cmd, container.Image.Name, container.ExecPath)
+	fullImageName := container.Image.Name + ":" + container.Image.Version
+
+	return append(cmd, fullImageName, container.ExecPath)
 }
 
 func main() {
